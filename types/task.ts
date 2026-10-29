@@ -23,8 +23,6 @@ export interface Submission {
   submittedAt: string;
   reviewedAt?: string;
   remarks?: string;
-  /** True when status was changed using the demo "mock admin" controls. */
-  mockReviewed: boolean;
   attempt: number;
 }
 

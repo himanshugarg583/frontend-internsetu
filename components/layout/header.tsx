@@ -4,8 +4,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Bell, LogOut, Menu, Search, User as UserIcon } from "lucide-react";
-import { navItems } from "@/data";
-import { useDemoStore } from "@/store/demo-store";
+import { navItems } from "@/lib/nav";
+import { useStudentNotifications } from "@/hooks/use-notifications";
 import { cn, initials, timeAgo } from "@/lib/utils";
 import type { User } from "@/types";
 
@@ -45,8 +45,7 @@ function useOutside<T extends HTMLElement>(onOut: () => void) {
 
 export function Header({ user, onMenu, onLogout }: { user: User; onMenu: () => void; onLogout: () => void }) {
   const router = useRouter();
-  const notifications = useDemoStore((s) => s.notifications);
-  const markRead = useDemoStore((s) => s.markNotificationsRead);
+  const { notifications, markRead } = useStudentNotifications();
   const [q, setQ] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
   const [bellOpen, setBellOpen] = useState(false);

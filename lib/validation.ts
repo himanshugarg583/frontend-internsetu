@@ -21,7 +21,7 @@ export function submissionSchema(requires: Array<"github" | "linkedin">) {
   return z.object({
     githubUrl: requires.includes("github") ? githubUrl : z.string().optional(),
     linkedinUrl: requires.includes("linkedin") ? linkedinUrl : z.string().optional(),
-    notes: z.string().max(500, "Notes must be under 500 characters").optional(),
+    notes: z.string().max(2000, "Notes must be under 2000 characters").optional(),
   });
 }
 export type SubmissionFormValues = z.infer<ReturnType<typeof submissionSchema>>;
@@ -86,7 +86,7 @@ export const academicSchema = z.object({
 export type AcademicValues = z.infer<typeof academicSchema>;
 
 export const enrollSchema = z.object({
-  durationMonths: z.number().int().positive(),
+  durationWeeks: z.number({ message: "Select a duration" }).int().positive("Select a duration"),
   startDate: z.string().min(1, "Choose a start date"),
 });
 export type EnrollValues = z.infer<typeof enrollSchema>;

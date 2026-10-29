@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { CheckCircle2, Circle, FileText, Layers } from "lucide-react";
-import { Card, CardTitle, InfoRow, PageHeader } from "@/components/ui";
+import { AlertTriangle, CheckCircle2, Circle, FileText, Layers } from "lucide-react";
+import { Button, Card, CardTitle, EmptyState, InfoRow, PageHeader, Spinner } from "@/components/ui";
+import { errorMessage } from "@/lib/api/client";
 import { InternshipStatusBadge } from "@/components/dashboard/status-badges";
 import { OfferLetterButton } from "@/components/documents/offer-letter-button";
 import { DomainExplorer } from "@/components/internship/domain-explorer";
@@ -11,8 +12,12 @@ import { useTasks } from "@/hooks/use-tasks";
 import { cn, formatDate } from "@/lib/utils";
 
 export function InternshipView() {
-  const { internship, domain, status, offerLetter, timeline } = useInternship();
+  const { internship, domain, status, offerLetter, timeline, loading, error, refetch } = useInternship();
   const { progress } = useTasks();
+
+  if (loading) return <Spinner label="Loading internship" />;
+  if (error && !internship)
+    return <Card><EmptyState icon={<AlertTriangle className="h-6 w-6" />} title="Could not load your internship" description={errorMessage(error)} action={<Button variant="outline" onClick={refetch}>Try again</Button>} /></Card>;
 
   if (!internship) {
     return (
@@ -36,7 +41,7 @@ export function InternshipView() {
             </div>
           </div>
           <dl className="divide-y divide-slate-100">
-            <InfoRow label="Duration" value={`${internship.durationMonths} Month${internship.durationMonths > 1 ? "s" : ""}`} />
+            <InfoRow label="Duration" value={`${internship.durationWeeks} Week${internship.durationWeeks > 1 ? "s" : ""}`} />
             <InfoRow label="Start Date" value={formatDate(internship.startDate)} />
             <InfoRow label="End Date" value={formatDate(internship.endDate)} />
             <InfoRow label="Domain" value={`${domain.name} · ${domain.category}`} />
@@ -47,7 +52,7 @@ export function InternshipView() {
         <Card className="flex flex-col items-center justify-center text-center">
           <span className="rounded-xl bg-blue-50 p-4 text-blue-600"><FileText className="h-8 w-8" aria-hidden /></span>
           <h2 className="mt-3 font-semibold">Offer Letter</h2>
-          <p className="mt-1 text-sm text-slate-500">Your sample offer letter is ready to download.</p>
+          <p className="mt-1 text-sm text-slate-500">Your offer letter is ready to download.</p>
           <p className="mt-1 text-xs text-slate-400">Issued on: {formatDate(offerLetter?.issuedAt)}</p>
           <OfferLetterButton className="mt-4 w-full" />
         </Card>

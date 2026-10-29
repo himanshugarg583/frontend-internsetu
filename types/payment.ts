@@ -2,6 +2,7 @@ export type PaymentStatus = "success" | "failed" | "pending" | "refunded";
 
 export interface FeeBreakdown {
   base: number;
+  /** GST rate as a fraction, e.g. 0.18. */
   gstRate: number;
   gst: number;
   total: number;
@@ -10,9 +11,10 @@ export interface FeeBreakdown {
 export interface Payment {
   id: string;
   transactionId: string;
+  orderId: string;
   userId: string;
   internshipId?: string;
-  currency: "INR";
+  currency: string;
   purpose: string;
   amount: number;
   base: number;
@@ -20,7 +22,6 @@ export interface Payment {
   status: PaymentStatus;
   method: string;
   createdAt: string;
-  isDemo: true;
+  paidAt?: string;
   refundedAt?: string;
-  refundReason?: string;
 }

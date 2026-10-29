@@ -1,7 +1,7 @@
 "use client";
 
-import { forwardRef, useEffect, useId, useRef, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from "react";
-import { Loader2, X } from "lucide-react";
+import { forwardRef, useEffect, useId, useRef, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from "react";
+import { Eye, EyeOff, Loader2, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 type Variant = "primary" | "secondary" | "outline" | "ghost" | "danger" | "success";
@@ -185,9 +185,48 @@ export function Field({ label, error, hint, required, children }: FieldProps) {
 
 const inputBase = "block w-full rounded-lg border bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:bg-slate-50 disabled:text-slate-500";
 
-export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement> & { invalid?: boolean }>(function Input({ className, invalid, ...props }, ref) {
-  return <input ref={ref} aria-invalid={invalid || undefined} className={cn(inputBase, invalid ? "border-red-400" : "border-slate-300", className)} {...props} />;
+export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement> & { invalid?: boolean }>(function Input(
+  { className, invalid, type, ...props },
+  ref,
+) {
+  const [showPassword, setShowPassword] = useState(false);
+
+  if (type === "password") {
+    return (
+      <div className="relative w-full">
+        <input
+          ref={ref}
+          type={showPassword ? "text" : "password"}
+          aria-invalid={invalid || undefined}
+          className={cn(inputBase, "pr-10", invalid ? "border-red-400" : "border-slate-300", className)}
+          {...props}
+        />
+        <button
+          type="button"
+          onClick={() => setShowPassword((prev) => !prev)}
+          className="absolute inset-y-0 right-0 flex items-center pr-3 text-slate-400 hover:text-slate-600 focus:outline-none focus:text-blue-600 transition-colors cursor-pointer"
+          tabIndex={-1}
+          aria-label={showPassword ? "Hide password" : "Show password"}
+          title={showPassword ? "Hide password" : "Show password"}
+        >
+          {showPassword ? <EyeOff className="h-4 w-4" aria-hidden="true" /> : <Eye className="h-4 w-4" aria-hidden="true" />}
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <input
+      ref={ref}
+      type={type}
+      aria-invalid={invalid || undefined}
+      className={cn(inputBase, invalid ? "border-red-400" : "border-slate-300", className)}
+      {...props}
+    />
+  );
 });
+
+export const PasswordInput = Input;
 
 export const Textarea = forwardRef<HTMLTextAreaElement, TextareaHTMLAttributes<HTMLTextAreaElement> & { invalid?: boolean }>(function Textarea({ className, invalid, ...props }, ref) {
   return <textarea ref={ref} aria-invalid={invalid || undefined} className={cn(inputBase, invalid ? "border-red-400" : "border-slate-300", className)} {...props} />;

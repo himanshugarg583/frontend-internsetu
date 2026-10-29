@@ -7,11 +7,22 @@ import { z } from "zod";
 import { Ban, Eye, Plus, ShieldCheck, Users } from "lucide-react";
 import { Button, Field, Input, InfoRow, Modal, ProgressBar } from "@/components/ui";
 import { useToast } from "@/components/ui/toast";
-import { ConfirmDialog, DataTable, DrawerSection, EmptyState, FilterBar, FilterSelect, PageHeader, Pagination, PersonCell, SearchInput, SideDrawer, StatusBadge, TableCard, type Column } from "@/components/admin/admin-ui";
-import { useAdminData, usePagination, useSort, withQuery, type QueryProps } from "@/hooks/use-admin";
-import { useDemoStore } from "@/store/demo-store";
+import { ConfirmDialog, DataTable, DrawerSection, EmptyState, FilterBar, FilterSelect, LoadingState, PageHeader, Pagination, PersonCell, SearchInput, SideDrawer, StatusBadge, TableCard, type Column } from "@/components/admin/admin-ui";
+import { useAdminDomains, useDebounced, useServerTable, withQuery, type QueryProps } from "@/hooks/use-admin";
+import { useEnrollmentRow } from "@/hooks/use-admin-enrollment";
+import { errorMessage } from "@/lib/api/client";
+import { adminApi } from "@/lib/api/endpoints";
+import { enrollmentStatusToApi, mapUser, normalizePhone } from "@/lib/api/mappers";
+import { invalidate, useQuery } from "@/lib/api/query";
+import { adminInternshipStatus } from "@/lib/admin-selectors";
 import { formatCurrency, formatDate } from "@/lib/utils";
 import type { User } from "@/types";
+
+/** Random strong password; the student sets their own via "Forgot password" (which also verifies the email). */
+function tempPassword() {
+  const bytes = crypto.getRandomValues(new Uint8Array(12));
+  return `Tmp${Array.from(bytes, (b) => b.toString(36).padStart(2, "0")).join("").slice(0, 16)}9a`;
+}
 
 const studentSchema = z.object({
   fullName: z.string().trim().min(3, "Enter the full name (min 3 characters)").max(60),
@@ -25,18 +36,22 @@ const studentSchema = z.object({
 type StudentValues = z.infer<typeof studentSchema>;
 
 function AddStudentModal({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const addStudent = useDemoStore((s) => s.addStudent);
   const toast = useToast();
-  const { register, handleSubmit, reset, setError, formState: { errors } } = useForm<StudentValues>({ resolver: zodResolver(studentSchema), defaultValues: { year: "" } });
-  const submit = (v: StudentValues) => {
-    const res = addStudent(v);
-    if (!res.ok) { setError("email", { message: res.error }); return; }
-    toast(`${v.fullName} added (demo). Account is pending verification.`);
+  const { register, handleSubmit, reset, setError, formState: { errors, isSubmitting } } = useForm<StudentValues>({ resolver: zodResolver(studentSchema), defaultValues: { year: "" } });
+  const submit = async (v: StudentValues) => {
+    try {
+      await adminApi.createUser({ name: v.fullName, email: v.email.trim(), phone: normalizePhone(v.phone), college: v.college, course: v.course, academicYear: v.year, city: v.city, password: tempPassword(), emailVerified: false });
+    } catch (e) {
+      setError("email", { message: errorMessage(e) });
+      return;
+    }
+    invalidate("admin:users", "admin:stats");
+    toast(`${v.fullName} added. They can set a password via "Forgot password" to activate the account.`);
     reset();
     onClose();
   };
   return (
-    <Modal open={open} onClose={onClose} title="Add student (demo)" size="lg">
+    <Modal open={open} onClose={onClose} title="Add student" size="lg">
       <form onSubmit={handleSubmit(submit)} noValidate className="grid gap-4 sm:grid-cols-2">
         <Field label="Full name" required error={errors.fullName?.message}>{(id, d) => <Input id={id} aria-describedby={d} invalid={!!errors.fullName} {...register("fullName")} />}</Field>
         <Field label="Email" required error={errors.email?.message}>{(id, d) => <Input id={id} type="email" aria-describedby={d} invalid={!!errors.email} {...register("email")} />}</Field>
@@ -54,7 +69,7 @@ function AddStudentModal({ open, onClose }: { open: boolean; onClose: () => void
         </Field>
         <div className="flex items-end justify-end gap-2 sm:col-span-2">
           <Button variant="outline" onClick={onClose}>Cancel</Button>
-          <Button type="submit">Add student</Button>
+          <Button type="submit" loading={isSubmitting}>Add student</Button>
         </div>
       </form>
     </Modal>
@@ -62,8 +77,7 @@ function AddStudentModal({ open, onClose }: { open: boolean; onClose: () => void
 }
 
 function StudentsView({ initialQuery, openNew }: QueryProps) {
-  const d = useAdminData();
-  const setAccountStatus = useDemoStore((s) => s.setAccountStatus);
+  const { domains } = useAdminDomains();
   const toast = useToast();
   const [q, setQ] = useState(initialQuery);
   const [domain, setDomain] = useState("all");
@@ -72,37 +86,33 @@ function StudentsView({ initialQuery, openNew }: QueryProps) {
   const [viewId, setViewId] = useState<string | null>(null);
   const [confirm, setConfirm] = useState<User | null>(null);
   const [adding, setAdding] = useState(openNew);
+  const search = useDebounced(q.trim());
 
-  const rows = useMemo(() => {
-    const term = q.trim().toLowerCase();
-    return d.students
-      .map((u) => ({ user: u, enrollment: d.enrollmentByUser.get(u.id) }))
-      .filter(({ user, enrollment }) =>
-        (!term || [user.fullName, user.email, user.college].some((v) => v.toLowerCase().includes(term))) &&
-        (domain === "all" || enrollment?.internship.domainId === domain) &&
-        (status === "all" || (enrollment?.status ?? "not_enrolled") === status) &&
-        (account === "all" || user.accountStatus === account),
-      );
-  }, [d, q, domain, status, account]);
-
-  const sort = useSort(rows, "joined", {
-    name: (r) => r.user.fullName,
-    college: (r) => r.user.college,
-    domain: (r) => r.enrollment?.domain?.name ?? "",
-    joined: (r) => r.user.joinedAt,
-  });
+  const table = useServerTable("users", adminApi.users, {
+    search: search || undefined,
+    domainId: domain === "all" ? undefined : domain,
+    enrollmentStatus: status === "all" ? undefined : status === "pending" ? "ACTIVE" : enrollmentStatusToApi[status],
+    status: account === "suspended" ? "BLOCKED" : account === "all" ? undefined : "ACTIVE",
+    emailVerified: account === "active" ? true : account === "pending_verification" ? false : undefined,
+  }, { sortKey: "joined", dir: "desc", sortMap: { name: "name", joined: "createdAt", email: "email" } });
+  const rows = useMemo(() => table.items.map((u) => {
+    const e = u.enrollments?.[0];
+    return { user: mapUser(u), enrollment: e ? { id: e.id, domain: e.domain, status: adminInternshipStatus(e.status, e.startDate) } : undefined };
+  }), [table.items]);
+  const { sort, pg } = table;
   const filterKey = [q, domain, status, account].join("|");
-  const pg = usePagination(sort.sorted, filterKey);
 
-  const viewed = viewId ? d.students.find((u) => u.id === viewId) : undefined;
-  const viewedEnrollment = viewed ? d.enrollmentByUser.get(viewed.id) : undefined;
-  const enrolledDomains = [...new Set(d.enrollments.map((e) => e.internship.domainId))].map((id) => d.domainById.get(id)).filter(Boolean);
+  const detail = useQuery(viewId ? `admin:user:${viewId}` : null, () => adminApi.user(viewId!));
+  const viewed = detail.data ? mapUser(detail.data) : undefined;
+  const latestEnrollment = detail.data?.enrollments.slice().sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
+  const viewedEnrollment = useEnrollmentRow(latestEnrollment?.id).data;
+  const enrolledDomains = domains;
 
   const columns: Column<(typeof rows)[number]>[] = [
     { key: "name", header: "Student", sortKey: "name", render: (r) => <PersonCell name={r.user.fullName} sub={r.user.email} /> },
     { key: "phone", header: "Phone", render: (r) => <span className="whitespace-nowrap text-slate-600">{r.user.phone}</span> },
-    { key: "college", header: "College / Course", sortKey: "college", render: (r) => <div className="max-w-[220px]"><p className="truncate">{r.user.college}</p><p className="truncate text-xs text-slate-500">{r.user.course}</p></div> },
-    { key: "domain", header: "Domain", sortKey: "domain", render: (r) => r.enrollment?.domain?.name ?? <span className="text-slate-400">—</span> },
+    { key: "college", header: "College / Course", render: (r) => <div className="max-w-[220px]"><p className="truncate">{r.user.college}</p><p className="truncate text-xs text-slate-500">{r.user.course}</p></div> },
+    { key: "domain", header: "Domain", render: (r) => r.enrollment?.domain?.name ?? <span className="text-slate-400">—</span> },
     { key: "status", header: "Internship", render: (r) => <StatusBadge status={r.enrollment?.status ?? "not_enrolled"} /> },
     { key: "account", header: "Account", render: (r) => <StatusBadge status={r.user.accountStatus} /> },
     { key: "joined", header: "Registered", sortKey: "joined", render: (r) => <span className="whitespace-nowrap">{formatDate(r.user.joinedAt)}</span> },
@@ -120,7 +130,7 @@ function StudentsView({ initialQuery, openNew }: QueryProps) {
 
   return (
     <div>
-      <PageHeader title="Students" description={`${d.students.length} registered students. Account status (login access) is separate from internship status.`} action={<Button onClick={() => setAdding(true)}><Plus className="h-4 w-4" aria-hidden /> Add Student</Button>} />
+      <PageHeader title="Students" description={`${pg.total} registered students. Account status (login access) is separate from internship status.`} action={<Button onClick={() => setAdding(true)}><Plus className="h-4 w-4" aria-hidden /> Add Student</Button>} />
       <TableCard>
         <FilterBar active={filterKey !== "|all|all|all"} onReset={() => { setQ(""); setDomain("all"); setStatus("all"); setAccount("all"); }}>
           <SearchInput value={q} onChange={setQ} placeholder="Search name, email or college" />
@@ -128,11 +138,12 @@ function StudentsView({ initialQuery, openNew }: QueryProps) {
           <FilterSelect label="Filter by internship status" value={status} onChange={setStatus} options={[{ value: "all", label: "All internship statuses" }, ...["active", "completed", "pending", "cancelled", "not_enrolled"].map((s) => ({ value: s, label: s === "not_enrolled" ? "Not enrolled" : s[0].toUpperCase() + s.slice(1) }))]} />
           <FilterSelect label="Filter by account status" value={account} onChange={setAccount} options={[{ value: "all", label: "All accounts" }, { value: "active", label: "Active" }, { value: "pending_verification", label: "Pending verification" }, { value: "suspended", label: "Blocked" }]} />
         </FilterBar>
-        <DataTable caption="Students" columns={columns} rows={pg.rows} rowKey={(r) => r.user.id} sort={sort} empty={<EmptyState icon={<Users className="h-5 w-5" />} title="No students match your filters" description="Try a different search term or clear the filters." />} />
+        {table.loading ? <LoadingState label="Loading students" /> : table.error ? <EmptyState icon={<Users className="h-5 w-5" />} title="Could not load students" description={errorMessage(table.error)} /> : <DataTable caption="Students" columns={columns} rows={rows} rowKey={(r) => r.user.id} sort={sort} empty={<EmptyState icon={<Users className="h-5 w-5" />} title="No students match your filters" description="Try a different search term or clear the filters." />} />}
         <Pagination {...pg} />
       </TableCard>
 
-      <SideDrawer open={!!viewed} onClose={() => setViewId(null)} title={viewed?.fullName ?? "Student"}>
+      <SideDrawer open={!!viewId} onClose={() => setViewId(null)} title={viewed?.fullName ?? "Student"}>
+        {viewId && detail.loading && <LoadingState label="Loading student" />}
         {viewed && (
           <>
             <DrawerSection title="Profile">
@@ -186,12 +197,17 @@ function StudentsView({ initialQuery, openNew }: QueryProps) {
         confirmLabel={confirm?.accountStatus === "suspended" ? "Unblock" : "Block"}
         message={confirm?.accountStatus === "suspended"
           ? <>Restore login access for <strong>{confirm?.fullName}</strong>? Their internship data is unchanged.</>
-          : <>Block <strong>{confirm?.fullName}</strong>? They will not be able to sign in to the demo. Internship records are kept.</>}
-        onConfirm={() => {
+          : <>Block <strong>{confirm?.fullName}</strong>? They will be signed out and unable to sign in. Internship records are kept.</>}
+        onConfirm={async () => {
           if (!confirm) return;
-          const next = confirm.accountStatus === "suspended" ? (confirm.emailVerified ? "active" : "pending_verification") : "suspended";
-          setAccountStatus(confirm.id, next);
-          toast(`${confirm.fullName} ${next === "suspended" ? "blocked" : "unblocked"} (demo).`);
+          const block = confirm.accountStatus !== "suspended";
+          try {
+            await adminApi.setUserStatus(confirm.id, block ? "BLOCKED" : "ACTIVE");
+            invalidate("admin:users", "admin:user:");
+            toast(`${confirm.fullName} ${block ? "blocked" : "unblocked"}.`);
+          } catch (e) {
+            toast(errorMessage(e), "error");
+          }
           setConfirm(null);
         }}
       />

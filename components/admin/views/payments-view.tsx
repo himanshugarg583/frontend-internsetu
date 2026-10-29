@@ -2,19 +2,23 @@
 
 import { useMemo, useState } from "react";
 import { CheckCircle2, Clock, CreditCard, Download, Eye, IndianRupee, RotateCcw, XCircle } from "lucide-react";
-import { Button, DemoBanner, InfoRow } from "@/components/ui";
+import { InfoRow } from "@/components/ui";
+import { Button } from "@/components/ui";
 import { useToast } from "@/components/ui/toast";
-import { ConfirmDialog, DataTable, DateFilter, DrawerSection, EmptyState, FilterBar, FilterSelect, PageHeader, Pagination, PersonCell, SearchInput, SideDrawer, StatCard, StatusBadge, TableCard, type Column } from "@/components/admin/admin-ui";
-import { useAdminData, usePagination, useSort, withQuery, type QueryProps } from "@/hooks/use-admin";
-import { inDateRange, revenueOf } from "@/lib/admin-selectors";
-import { downloadReceipt } from "@/lib/documents";
-import { useDemoStore } from "@/store/demo-store";
+import { ConfirmDialog, DataTable, DateFilter, DrawerSection, EmptyState, FilterBar, FilterSelect, LoadingState, PageHeader, Pagination, PersonCell, SearchInput, SideDrawer, StatCard, StatusBadge, TableCard, type Column } from "@/components/admin/admin-ui";
+import { useDebounced, useServerTable, withQuery, type QueryProps } from "@/hooks/use-admin";
+import { errorMessage } from "@/lib/api/client";
+import { adminApi, fileApi } from "@/lib/api/endpoints";
+import { mapPayment, num, paymentStatusToApi } from "@/lib/api/mappers";
+import { invalidate, useQuery } from "@/lib/api/query";
+import type { ApiPayment } from "@/lib/api/types";
 import { formatCurrency, formatDateTime } from "@/lib/utils";
-import type { Payment } from "@/types";
+import type { Payment, PaymentStatus } from "@/types";
+
+type Row = Payment & { name: string; email: string; internId: string };
+const toRow = (p: ApiPayment): Row => ({ ...mapPayment(p), name: p.user?.name ?? "Unknown", email: p.user?.email ?? "", internId: p.enrollment?.internId ?? "—" });
 
 function PaymentsView({ initialQuery }: QueryProps) {
-  const d = useAdminData();
-  const refund = useDemoStore((s) => s.refundPayment);
   const toast = useToast();
   const [q, setQ] = useState(initialQuery);
   const [status, setStatus] = useState("all");
@@ -22,40 +26,43 @@ function PaymentsView({ initialQuery }: QueryProps) {
   const [to, setTo] = useState("");
   const [viewId, setViewId] = useState<string | null>(null);
   const [refundId, setRefundId] = useState<string | null>(null);
+  const search = useDebounced(q.trim());
 
-  const internIdOf = (p: Payment) => (p.internshipId ? d.enrollmentById.get(p.internshipId) : d.enrollmentByUser.get(p.userId))?.internship.internId ?? "—";
-
-  const rows = useMemo(() => {
-    const term = q.trim().toLowerCase();
-    return d.payments.filter((p) =>
-      (!term || p.id.toLowerCase().includes(term) || p.transactionId.toLowerCase().includes(term) || (d.userById.get(p.userId)?.fullName.toLowerCase().includes(term) ?? false)) &&
-      (status === "all" || p.status === status) &&
-      inDateRange(p.createdAt, from, to),
-    );
-  }, [d, q, status, from, to]);
-  const sort = useSort(rows, "date", { name: (p) => d.userById.get(p.userId)?.fullName ?? "", amount: (p) => p.amount, date: (p) => p.createdAt });
+  const table = useServerTable("payments", adminApi.payments, {
+    search: search || undefined,
+    status: status === "all" ? undefined : paymentStatusToApi[status as PaymentStatus],
+    from: from || undefined,
+    to: to || undefined,
+  }, { sortKey: "date", dir: "desc", sortMap: { date: "createdAt", amount: "totalAmount" } });
+  const rows = useMemo(() => table.items.map(toRow), [table.items]);
+  const { sort, pg } = table;
   const key = [q, status, from, to].join("|");
-  const pg = usePagination(sort.sorted, key);
+  const internIdOf = (p: Row) => p.internId;
 
+  const dist = useQuery(`admin:reports:overview:payments:${from}:${to}`, () => adminApi.reportsOverview({ from: from || "2000-01-01", to: to || undefined }));
+  const byStatus = (s: string) => dist.data?.paymentStatus.rows.find((r) => r.status === s);
   const totals = {
-    revenue: revenueOf(rows),
-    success: rows.filter((p) => p.status === "success").length,
-    pending: rows.filter((p) => p.status === "pending").length,
-    failed: rows.filter((p) => p.status === "failed").length,
-    refunded: rows.filter((p) => p.status === "refunded").reduce((s, p) => s + p.amount, 0),
+    revenue: num(byStatus("PAID")?.totalAmount),
+    success: byStatus("PAID")?.count ?? 0,
+    pending: byStatus("CREATED")?.count ?? 0,
+    failed: byStatus("FAILED")?.count ?? 0,
+    refunded: num(byStatus("REFUNDED")?.totalAmount),
   };
-  const viewed = viewId ? d.payments.find((p) => p.id === viewId) : undefined;
-  const refunding = refundId ? d.payments.find((p) => p.id === refundId) : undefined;
+  const detail = useQuery(viewId ? `admin:payment:${viewId}` : null, () => adminApi.payment(viewId!));
+  const viewed = detail.data ? toRow(detail.data) : undefined;
+  const refunding = refundId ? (rows.find((p) => p.id === refundId) ?? (viewed?.id === refundId ? viewed : undefined)) : undefined;
 
-  const receipt = (p: Payment) => {
-    const u = d.userById.get(p.userId);
-    if (!u) return;
-    downloadReceipt(u, p);
-    toast("Demo receipt generated locally.", "info");
+  const receipt = async (p: Payment) => {
+    try {
+      await fileApi.receipt(p.id, p.orderId);
+      toast("Receipt downloaded.");
+    } catch (e) {
+      toast(errorMessage(e), "error");
+    }
   };
 
-  const columns: Column<Payment>[] = [
-    { key: "name", header: "Student", sortKey: "name", render: (p) => <PersonCell name={d.userById.get(p.userId)?.fullName ?? "Unknown"} sub={internIdOf(p)} /> },
+  const columns: Column<Row>[] = [
+    { key: "name", header: "Student", render: (p) => <PersonCell name={p.name} sub={internIdOf(p)} /> },
     { key: "id", header: "Payment ID", render: (p) => <div><p className="font-mono text-xs">{p.id}</p><p className="font-mono text-[11px] text-slate-400">{p.transactionId}</p></div> },
     { key: "amount", header: "Amount", sortKey: "amount", render: (p) => <span className="whitespace-nowrap font-medium">{formatCurrency(p.amount)} <span className="text-xs text-slate-400">{p.currency ?? "INR"}</span></span> },
     { key: "purpose", header: "Purpose", render: (p) => <span className="text-slate-600">{p.purpose}</span> },
@@ -65,8 +72,8 @@ function PaymentsView({ initialQuery }: QueryProps) {
       key: "actions", header: "Actions", render: (p) => (
         <div className="flex gap-1">
           <Button size="sm" variant="ghost" onClick={() => setViewId(p.id)} aria-label={`View payment ${p.id}`}><Eye className="h-4 w-4" /></Button>
-          {(p.status === "success" || p.status === "refunded") && <Button size="sm" variant="ghost" onClick={() => receipt(p)} aria-label={`Download receipt ${p.id}`}><Download className="h-4 w-4" /></Button>}
-          {p.status === "success" && <Button size="sm" variant="ghost" onClick={() => setRefundId(p.id)} aria-label={`Simulate refund ${p.id}`}><RotateCcw className="h-4 w-4 text-purple-600" /></Button>}
+          {(p.status === "success" || p.status === "refunded") && <Button size="sm" variant="ghost" onClick={() => void receipt(p)} aria-label={`Download receipt ${p.id}`}><Download className="h-4 w-4" /></Button>}
+          {p.status === "success" && <Button size="sm" variant="ghost" onClick={() => setRefundId(p.id)} aria-label={`Refund ${p.id}`}><RotateCcw className="h-4 w-4 text-purple-600" /></Button>}
         </div>
       ),
     },
@@ -74,8 +81,7 @@ function PaymentsView({ initialQuery }: QueryProps) {
 
   return (
     <div>
-      <PageHeader title="Payments" description="Certificate fee payments (demo records). No payment gateway is connected." />
-      <DemoBanner className="mb-4">All payments and refunds on this page are simulated. No real money is charged or refunded and no gateway (Razorpay/Cashfree) is integrated.</DemoBanner>
+      <PageHeader title="Payments" description="Certificate fee payments processed through Razorpay." />
       <div className="mb-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard label="Net revenue (filtered)" value={formatCurrency(totals.revenue)} icon={<IndianRupee className="h-5 w-5" />} tone="purple" hint={`${formatCurrency(totals.refunded)} refunded`} />
         <StatCard label="Successful" value={totals.success} icon={<CheckCircle2 className="h-5 w-5" />} tone="green" />
@@ -89,11 +95,12 @@ function PaymentsView({ initialQuery }: QueryProps) {
           <DateFilter label="From" value={from} onChange={setFrom} />
           <DateFilter label="to" value={to} onChange={setTo} />
         </FilterBar>
-        <DataTable caption="Payments" columns={columns} rows={pg.rows} rowKey={(p) => p.id} sort={sort} empty={<EmptyState icon={<CreditCard className="h-5 w-5" />} title="No payments match your filters" />} />
+        {table.loading ? <LoadingState label="Loading payments" /> : table.error ? <EmptyState icon={<CreditCard className="h-5 w-5" />} title="Could not load payments" description={errorMessage(table.error)} /> : <DataTable caption="Payments" columns={columns} rows={rows} rowKey={(p) => p.id} sort={sort} empty={<EmptyState icon={<CreditCard className="h-5 w-5" />} title="No payments match your filters" />} />}
         <Pagination {...pg} />
       </TableCard>
 
-      <SideDrawer open={!!viewed} onClose={() => setViewId(null)} title="Payment details" footer={viewed && (viewed.status === "success" || viewed.status === "refunded") ? <Button variant="outline" onClick={() => receipt(viewed)}><Download className="h-4 w-4" aria-hidden /> Download demo receipt</Button> : undefined}>
+      <SideDrawer open={!!viewId} onClose={() => setViewId(null)} title="Payment details" footer={viewed && (viewed.status === "success" || viewed.status === "refunded") ? <Button variant="outline" onClick={() => void receipt(viewed)}><Download className="h-4 w-4" aria-hidden /> Download receipt</Button> : undefined}>
+        {viewId && detail.loading && <LoadingState label="Loading payment" />}
         {viewed && (
           <>
             <DrawerSection title="Transaction">
@@ -115,12 +122,12 @@ function PaymentsView({ initialQuery }: QueryProps) {
             </DrawerSection>
             <DrawerSection title="Student">
               <dl className="divide-y divide-slate-100">
-                <InfoRow label="Name" value={d.userById.get(viewed.userId)?.fullName} />
-                <InfoRow label="Email" value={d.userById.get(viewed.userId)?.email} />
+                <InfoRow label="Name" value={viewed.name} />
+                <InfoRow label="Email" value={viewed.email} />
                 <InfoRow label="Intern ID" value={<span className="font-mono text-xs">{internIdOf(viewed)}</span>} />
               </dl>
             </DrawerSection>
-            {viewed.status === "refunded" && <p className="rounded-lg bg-purple-50 p-3 text-sm text-purple-800">Simulated refund on {formatDateTime(viewed.refundedAt)} — {viewed.refundReason}</p>}
+            {viewed.status === "refunded" && <p className="rounded-lg bg-purple-50 p-3 text-sm text-purple-800">Refunded on {formatDateTime(viewed.refundedAt)}. Any certificate issued for this payment was revoked.</p>}
           </>
         )}
       </SideDrawer>
@@ -128,16 +135,21 @@ function PaymentsView({ initialQuery }: QueryProps) {
       <ConfirmDialog
         open={!!refunding}
         onClose={() => setRefundId(null)}
-        title="Simulate refund?"
+        title="Refund payment?"
         tone="danger"
-        confirmLabel="Mark as refunded (demo)"
+        confirmLabel="Refund"
         requireReason
         reasonLabel="Refund reason"
-        message={<>Mark <strong>{refunding?.id}</strong> ({refunding ? formatCurrency(refunding.amount) : ""}) as refunded in local demo data. <strong>No real refund will be processed.</strong></>}
-        onConfirm={(reason) => {
+        message={<>Refund <strong>{refunding?.transactionId}</strong> ({refunding ? formatCurrency(refunding.amount) : ""}) via Razorpay? <strong>The certificate issued for this payment will be revoked.</strong></>}
+        onConfirm={async (reason) => {
           if (!refunding) return;
-          const res = refund(refunding.id, reason);
-          toast(res.ok ? "Payment marked as refunded (simulation only)." : res.error, res.ok ? "success" : "error");
+          try {
+            await adminApi.refund(refunding.id, reason);
+            invalidate("admin:");
+            toast("Payment refunded.");
+          } catch (e) {
+            toast(errorMessage(e), "error");
+          }
           setRefundId(null);
         }}
       />

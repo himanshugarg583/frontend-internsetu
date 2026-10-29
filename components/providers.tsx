@@ -1,12 +1,12 @@
-"use client";
+﻿"use client";
 
 import { useEffect, type ReactNode } from "react";
-import { useDemoStore } from "@/store/demo-store";
+import { useAuth } from "@/store/auth-store";
 import { ToastProvider } from "@/components/ui/toast";
 
 export function Providers({ children }: { children: ReactNode }) {
   useEffect(() => {
-    void useDemoStore.persist.rehydrate();
+    void useAuth.getState().init();
   }, []);
   return <ToastProvider>{children}</ToastProvider>;
 }

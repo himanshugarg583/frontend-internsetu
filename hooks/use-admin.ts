@@ -2,33 +2,25 @@
 
 import { Suspense, createElement, useMemo, useState, type ComponentType } from "react";
 import { useSearchParams } from "next/navigation";
-import { useDemoStore } from "@/store/demo-store";
-import { buildEnrollments } from "@/lib/admin-selectors";
-import { ADMIN_PAGE_SIZE } from "@/data";
+import { adminApi } from "@/lib/api/endpoints";
+import { mapDomain } from "@/lib/api/mappers";
+import { useQuery } from "@/lib/api/query";
+import type { Paged } from "@/lib/api/types";
 
-export function useAdminData() {
-  const users = useDemoStore((s) => s.users);
-  const internships = useDemoStore((s) => s.internships);
-  const offerLetters = useDemoStore((s) => s.offerLetters);
-  const submissions = useDemoStore((s) => s.submissions);
-  const payments = useDemoStore((s) => s.payments);
-  const certificates = useDemoStore((s) => s.certificates);
-  const domains = useDemoStore((s) => s.domains);
-  const adminTasks = useDemoStore((s) => s.adminTasks);
+export { useDebounced } from "@/lib/api/query";
 
+export const ADMIN_PAGE_SIZE = 8;
+
+/** All domains (active + inactive) for filters and name lookups. */
+export function useAdminDomains() {
+  const q = useQuery("admin:domains:all", () => adminApi.domains({ limit: 100 }));
   return useMemo(() => {
-    const students = users.filter((u) => u.role !== "admin");
-    const enrollments = buildEnrollments({ users, internships, offerLetters, submissions, payments, certificates, domains });
-    const userById = new Map(users.map((u) => [u.id, u]));
-    const domainById = new Map(domains.map((d) => [d.id, d]));
-    const enrollmentById = new Map(enrollments.map((e) => [e.internship.id, e]));
-    const enrollmentByUser = new Map(enrollments.map((e) => [e.internship.userId, e]));
-    const taskTitle = (taskId: string) => adminTasks.find((t) => t.id === taskId)?.title ?? taskId;
-    return { students, enrollments, submissions, payments, certificates, domains, adminTasks, userById, domainById, enrollmentById, enrollmentByUser, taskTitle };
-  }, [users, internships, offerLetters, submissions, payments, certificates, domains, adminTasks]);
+    const domains = (q.data?.items ?? []).map((d) => mapDomain(d));
+    return { ...q, domains, domainById: new Map(domains.map((d) => [d.id, d])), counts: new Map((q.data?.items ?? []).map((d) => [d.id, d._count])) };
+  }, [q]);
 }
 
-/** `resetKey` should encode the active filters; the page resets to 1 whenever it changes. */
+/** Client-side pagination for small, already-loaded lists. `resetKey` resets to page 1 when filters change. */
 export function usePagination<T>(items: T[], resetKey = "", pageSize = ADMIN_PAGE_SIZE) {
   const [state, setState] = useState({ page: 1, key: resetKey });
   const page = state.key === resetKey ? state.page : 1;
@@ -40,16 +32,27 @@ export function usePagination<T>(items: T[], resetKey = "", pageSize = ADMIN_PAG
 
 export type SortDir = "asc" | "desc";
 
-export function useSort<T>(items: T[], initial: string, getters: Record<string, (t: T) => string | number>, initialDir: SortDir = "desc") {
-  const [sortKey, setSortKey] = useState(initial);
-  const [dir, setDir] = useState<SortDir>(initialDir);
-  const get = getters[sortKey];
-  const sorted = [...items].sort((a, b) => {
-    const x = get(a);
-    const y = get(b);
-    const r = typeof x === "number" && typeof y === "number" ? x - y : String(x).localeCompare(String(y));
-    return dir === "asc" ? r : -r;
-  });
+/**
+ * Server-side list: page/sort state + query against a paginated admin endpoint.
+ * `params` are the filters (already mapped to API values); page resets when they change.
+ */
+export function useServerTable<T>(
+  name: string,
+  fetcher: (q: Record<string, string | number | boolean | undefined>) => Promise<Paged<T>>,
+  params: Record<string, string | number | boolean | undefined>,
+  opts: { sortKey?: string; dir?: SortDir; sortMap?: Record<string, string>; pageSize?: number } = {},
+) {
+  const pageSize = opts.pageSize ?? ADMIN_PAGE_SIZE;
+  const resetKey = JSON.stringify(params);
+  const [state, setState] = useState({ page: 1, key: resetKey });
+  const [sortKey, setSortKey] = useState(opts.sortKey ?? "");
+  const [dir, setDir] = useState<SortDir>(opts.dir ?? "desc");
+  const page = state.key === resetKey ? state.page : 1;
+  const sortBy = sortKey ? (opts.sortMap?.[sortKey] ?? sortKey) : undefined;
+  const query = { ...params, page, limit: pageSize, ...(sortBy ? { sortBy, sortOrder: dir } : {}) };
+  const key = `admin:${name}:${JSON.stringify(query)}`;
+  const q = useQuery(key, () => fetcher(query));
+  const total = q.data?.meta.total ?? 0;
   const toggle = (k: string) => {
     if (k === sortKey) setDir((d) => (d === "asc" ? "desc" : "asc"));
     else {
@@ -57,7 +60,14 @@ export function useSort<T>(items: T[], initial: string, getters: Record<string, 
       setDir("asc");
     }
   };
-  return { sorted, sortKey, dir, toggle };
+  return {
+    items: q.data?.items ?? [],
+    loading: q.loading,
+    error: q.error,
+    refetch: q.refetch,
+    pg: { page, setPage: (p: number) => setState({ page: p, key: resetKey }), pageCount: Math.max(1, q.data?.meta.pages ?? 1), total, pageSize },
+    sort: { sortKey, dir, toggle },
+  };
 }
 
 export interface QueryProps {

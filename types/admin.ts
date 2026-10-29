@@ -1,18 +1,24 @@
 export interface NotificationPreferences {
-  newSubmission: boolean;
-  paymentUpdates: boolean;
-  newRegistration: boolean;
-  weeklyReport: boolean;
+  emailOnRegistration: boolean;
+  emailOnSubmissionReview: boolean;
+  emailOnPayment: boolean;
+  emailOnCertificate: boolean;
+  adminDigest: boolean;
 }
 
 export interface PlatformSettings {
   platformName: string;
   supportEmail: string;
   supportPhone: string;
-  address: string;
-  currency: "INR";
-  certificateFee: number;
-  gstEnabled: boolean;
-  gstRate: number;
   notifications: NotificationPreferences;
+  /** Fees/GST and rules are configured on the server and are read-only here. */
+  readOnly: {
+    certificateFee: number;
+    gstRate: number;
+    gstAmount: number;
+    totalFee: number;
+    currency: string;
+    allowedDurationsWeeks: number[];
+    certificateMinProgress: number;
+  };
 }

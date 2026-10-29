@@ -6,7 +6,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { BadgeCheck, Camera, LogOut, ShieldCheck } from "lucide-react";
 import { Avatar } from "@/components/layout/header";
-import { Badge, Button, Card, CardTitle, DemoBanner, Field, Input, PageHeader, Select, Tabs } from "@/components/ui";
+import { Badge, Button, Card, CardTitle, Field, Input, PageHeader, Select, Tabs } from "@/components/ui";
 import { useToast } from "@/components/ui/toast";
 import { useProfile } from "@/hooks/use-profile";
 import { formatDate } from "@/lib/utils";
@@ -31,7 +31,7 @@ export function ProfileView() {
     if (!["image/jpeg", "image/png"].includes(file.type)) return toast("Only JPG or PNG images are allowed.", "error");
     if (file.size > 2 * 1024 * 1024) return toast("Image must be under 2MB.", "error");
     const reader = new FileReader();
-    reader.onload = () => { updateProfile({ avatarUrl: String(reader.result) }); toast("Profile photo updated (local preview)."); };
+    reader.onload = () => { void updateProfile({ avatarUrl: String(reader.result) }); toast("Profile photo updated on this device."); };
     reader.readAsDataURL(file);
   };
 
@@ -44,7 +44,7 @@ export function ProfileView() {
           <div className="pt-5">
             {tab === "personal" && <PersonalForm key={`p-${user.fullName}-${user.phone}`} user={user} />}
             {tab === "academic" && <AcademicForm key={`a-${user.college}`} user={user} />}
-            {tab === "settings" && <SettingsPanel onLogout={() => { logout(); router.push("/login"); }} />}
+            {tab === "settings" && <SettingsPanel onLogout={() => { void logout().then(() => router.push("/login")); }} onPasswordChanged={() => router.push("/login")} />}
           </div>
         </Card>
         <div className="space-y-6">
@@ -54,9 +54,9 @@ export function ProfileView() {
             <input ref={fileRef} type="file" accept="image/png,image/jpeg" className="sr-only" id="photo-input" onChange={(e) => onPhoto(e.target.files?.[0])} aria-label="Upload profile photo" />
             <div className="mt-4 flex justify-center gap-2">
               <Button size="sm" variant="outline" onClick={() => fileRef.current?.click()}><Camera className="h-4 w-4" aria-hidden /> Change Photo</Button>
-              {user.avatarUrl && <Button size="sm" variant="ghost" onClick={() => updateProfile({ avatarUrl: null })}>Remove</Button>}
+              {user.avatarUrl && <Button size="sm" variant="ghost" onClick={() => void updateProfile({ avatarUrl: null })}>Remove</Button>}
             </div>
-            <p className="mt-2 text-xs text-slate-400">JPG, PNG (Max 2MB) · preview only</p>
+            <p className="mt-2 text-xs text-slate-400">JPG, PNG (Max 2MB) · stored on this device</p>
           </Card>
           <Card>
             <CardTitle>Account Status</CardTitle>
@@ -77,16 +77,16 @@ function PersonalForm({ user }: { user: User }) {
     defaultValues: { fullName: user.fullName, phone: user.phone, dob: user.dob, gender: user.gender, city: user.city },
   });
   const onSubmit = async (v: PersonalValues) => {
-    await new Promise((r) => setTimeout(r, 400));
-    updateProfile(v);
+    const res = await updateProfile(v);
+    if (!res.ok) { toast(res.error, "error"); return; }
     reset(v);
-    toast("Profile updated for this session.");
+    toast("Profile updated.");
   };
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="grid gap-4 sm:grid-cols-2" noValidate>
       <div className="sm:col-span-2"><Field label="Full Name" required error={errors.fullName?.message}>{(id, d) => <Input id={id} aria-describedby={d} invalid={!!errors.fullName} {...register("fullName")} />}</Field></div>
       <div className="sm:col-span-2">
-        <Field label="Email" required hint="Email cannot be changed in the demo.">
+        <Field label="Email" required hint="Email cannot be changed.">
           {(id, d) => <div className="flex items-center gap-2"><Input id={id} aria-describedby={d} value={user.email} disabled readOnly />{user.emailVerified ? <Badge tone="green" icon={<BadgeCheck className="h-3 w-3" aria-hidden />}>Verified</Badge> : <Badge tone="amber">Unverified</Badge>}</div>}
         </Field>
       </div>
@@ -110,10 +110,10 @@ function AcademicForm({ user }: { user: User }) {
     defaultValues: { college: user.college, course: user.course, year: user.year },
   });
   const onSubmit = async (v: AcademicValues) => {
-    await new Promise((r) => setTimeout(r, 400));
-    updateProfile(v);
+    const res = await updateProfile(v);
+    if (!res.ok) { toast(res.error, "error"); return; }
     reset(v);
-    toast("Academic details updated for this session.");
+    toast("Academic details updated.");
   };
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="grid gap-4 sm:grid-cols-2" noValidate>
@@ -125,22 +125,20 @@ function AcademicForm({ user }: { user: User }) {
   );
 }
 
-function SettingsPanel({ onLogout }: { onLogout: () => void }) {
+function SettingsPanel({ onLogout, onPasswordChanged }: { onLogout: () => void; onPasswordChanged: () => void }) {
   const { changePassword } = useProfile();
   const toast = useToast();
   const [error, setError] = useState<string | null>(null);
   const { register, handleSubmit, reset, formState: { errors, isSubmitting } } = useForm<ChangePasswordValues>({ resolver: zodResolver(changePasswordSchema) });
   const onSubmit = async (v: ChangePasswordValues) => {
     setError(null);
-    await new Promise((r) => setTimeout(r, 400));
-    const res = changePassword(v.currentPassword, v.password);
-    if (res.ok) { reset(); toast("Demo password changed."); } else setError(res.error);
+    const res = await changePassword(v.currentPassword, v.password);
+    if (res.ok) { reset(); toast("Password changed. Please sign in again."); onPasswordChanged(); } else setError(res.error);
   };
   return (
     <div className="space-y-6">
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
         <h3 className="font-semibold">Change Password</h3>
-        <DemoBanner>Password reset demo — stored only in this browser session and not secured. Don&apos;t use a real password.</DemoBanner>
         <Field label="Current Password" required error={errors.currentPassword?.message}>{(id, d) => <Input id={id} aria-describedby={d} type="password" autoComplete="current-password" invalid={!!errors.currentPassword} {...register("currentPassword")} />}</Field>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="New Password" required error={errors.password?.message}>{(id, d) => <Input id={id} aria-describedby={d} type="password" autoComplete="new-password" invalid={!!errors.password} {...register("password")} />}</Field>
@@ -151,7 +149,7 @@ function SettingsPanel({ onLogout }: { onLogout: () => void }) {
       </form>
       <div className="border-t border-slate-100 pt-5">
         <h3 className="font-semibold">Session</h3>
-        <p className="mt-1 text-sm text-slate-500">Sign out of this demo session.</p>
+        <p className="mt-1 text-sm text-slate-500">Sign out of all your sessions.</p>
         <Button variant="danger" className="mt-3" onClick={onLogout}><LogOut className="h-4 w-4" aria-hidden /> Logout</Button>
       </div>
     </div>

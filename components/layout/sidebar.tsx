@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Briefcase, CreditCard, FileText, GraduationCap, LayoutDashboard, ListChecks, LogOut, User, X } from "lucide-react";
-import { navItems } from "@/data";
+import { navItems } from "@/lib/nav";
 import { cn } from "@/lib/utils";
 
 const icons = { LayoutDashboard, Briefcase, ListChecks, FileText, CreditCard, User };

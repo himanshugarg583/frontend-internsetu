@@ -3,13 +3,15 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Award, BarChart3, Bell, Briefcase, CreditCard, GraduationCap, Inbox, Layers, LayoutDashboard, ListChecks, LogOut, Menu, RotateCcw, Search, Settings, ShieldCheck, Users, X } from "lucide-react";
+import { Award, BarChart3, Bell, Briefcase, CreditCard, GraduationCap, Inbox, Layers, LayoutDashboard, ListChecks, LogOut, Menu, Search, Settings, ShieldCheck, Users, X } from "lucide-react";
 import { Spinner } from "@/components/ui";
 import { useToast } from "@/components/ui/toast";
 import { Avatar } from "@/components/layout/header";
-import { adminNavItems, DEMO_TODAY } from "@/data";
-import { useCurrentUser } from "@/hooks/use-profile";
-import { useDemoStore } from "@/store/demo-store";
+import { adminNavItems } from "@/lib/nav";
+import { useAdminNotifications } from "@/hooks/use-notifications";
+import { adminApi } from "@/lib/api/endpoints";
+import { useDebounced, useQuery } from "@/lib/api/query";
+import { useAuth } from "@/store/auth-store";
 import { cn, timeAgo } from "@/lib/utils";
 import type { User } from "@/types";
 
@@ -31,7 +33,7 @@ function useOutside<T extends HTMLElement>(onOut: () => void) {
 
 export function AdminSidebar({ open, onClose, onLogout }: { open: boolean; onClose: () => void; onLogout: () => void }) {
   const pathname = usePathname();
-  const pending = useDemoStore((s) => s.submissions.filter((x) => x.status === "pending_review" || x.status === "submitted").length);
+  const pending = useQuery("admin:stats", adminApi.stats).data?.pendingSubmissions ?? 0;
   return (
     <>
       {open && <div className="fixed inset-0 z-40 bg-slate-900/50 lg:hidden" onClick={onClose} aria-hidden />}
@@ -86,11 +88,11 @@ export function AdminSidebar({ open, onClose, onLogout }: { open: boolean; onClo
 export function AdminHeader({ user, onMenu, onLogout }: { user: User; onMenu: () => void; onLogout: () => void }) {
   const router = useRouter();
   const pathname = usePathname();
-  const notifications = useDemoStore((s) => s.adminNotifications);
-  const markRead = useDemoStore((s) => s.markAdminNotificationsRead);
-  const users = useDemoStore((s) => s.users);
-  const internships = useDemoStore((s) => s.internships);
+  const { notifications, markRead } = useAdminNotifications();
   const [q, setQ] = useState("");
+  const term = useDebounced(q.trim(), 250);
+  const studentHits = useQuery(term.length >= 2 ? `admin:search:users:${term}` : null, () => adminApi.users({ search: term, limit: 4 }));
+  const internHits = useQuery(term.length >= 2 ? `admin:search:internships:${term}` : null, () => adminApi.internships({ search: term, limit: 3 }));
   const [searchOpen, setSearchOpen] = useState(false);
   const [bellOpen, setBellOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -104,16 +106,12 @@ export function AdminHeader({ user, onMenu, onLogout }: { user: User; onMenu: ()
     const term = q.trim().toLowerCase();
     const pages = adminNavItems.map((n) => ({ label: n.label, href: n.href, hint: "Page" }));
     if (!term) return pages.slice(0, 6);
-    const students = users
-      .filter((u) => u.role !== "admin" && (u.fullName.toLowerCase().includes(term) || u.email.toLowerCase().includes(term)))
-      .slice(0, 4)
-      .map((u) => ({ label: u.fullName, href: `/admin/students?q=${encodeURIComponent(u.email)}`, hint: "Student" }));
-    const interns = internships
+    const students = (studentHits.data?.items ?? []).map((u) => ({ label: u.name, href: `/admin/students?q=${encodeURIComponent(u.email)}`, hint: "Student" }));
+    const interns = (internHits.data?.items ?? [])
       .filter((i) => i.internId.toLowerCase().includes(term))
-      .slice(0, 3)
       .map((i) => ({ label: i.internId, href: `/admin/internships?q=${encodeURIComponent(i.internId)}`, hint: "Intern ID" }));
     return [...pages.filter((p) => p.label.toLowerCase().includes(term)), ...students, ...interns];
-  }, [q, users, internships]);
+  }, [q, studentHits.data, internHits.data]);
 
   const go = (href: string) => { router.push(href); setSearchOpen(false); setQ(""); };
 
@@ -162,7 +160,7 @@ export function AdminHeader({ user, onMenu, onLogout }: { user: User; onMenu: ()
                   <Link href={n.href ?? "/admin"} onClick={() => setBellOpen(false)} className={cn("block px-4 py-3 hover:bg-slate-50", !n.read && "bg-blue-50/50")}>
                     <p className="text-sm font-medium text-slate-800">{n.title}</p>
                     <p className="text-xs text-slate-500">{n.message}</p>
-                    <p className="mt-1 text-[11px] text-slate-400">{timeAgo(n.createdAt, DEMO_TODAY)}</p>
+                    <p className="mt-1 text-[11px] text-slate-400">{timeAgo(n.createdAt, new Date().toISOString())}</p>
                   </Link>
                 </li>
               ))}
@@ -179,7 +177,7 @@ export function AdminHeader({ user, onMenu, onLogout }: { user: User; onMenu: ()
             <div className="border-b border-slate-100 px-4 py-3">
               <p className="truncate text-sm font-semibold text-slate-900">{user.fullName}</p>
               <p className="truncate text-xs text-slate-500">{user.email}</p>
-              <p className="mt-1 inline-flex items-center gap-1 text-[11px] font-medium text-blue-600"><ShieldCheck className="h-3 w-3" aria-hidden /> Administrator (demo)</p>
+              <p className="mt-1 inline-flex items-center gap-1 text-[11px] font-medium text-blue-600"><ShieldCheck className="h-3 w-3" aria-hidden /> Administrator</p>
             </div>
             <Link href="/admin/settings" onClick={() => setMenuOpen(false)} className="flex items-center gap-2 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50"><Settings className="h-4 w-4" aria-hidden /> Settings</Link>
             <button type="button" onClick={onLogout} className="flex w-full items-center gap-2 px-4 py-2 text-left text-sm text-slate-700 hover:bg-slate-50"><LogOut className="h-4 w-4" aria-hidden /> Logout</button>
@@ -193,24 +191,25 @@ export function AdminHeader({ user, onMenu, onLogout }: { user: User; onMenu: ()
 export function AdminShell({ children }: { children: ReactNode }) {
   const router = useRouter();
   const toast = useToast();
-  const hydrated = useDemoStore((s) => s.hydrated);
-  const logout = useDemoStore((s) => s.logout);
-  const resetDemo = useDemoStore((s) => s.resetDemo);
-  const user = useCurrentUser();
+  const status = useAuth((s) => s.status);
+  const user = useAuth((s) => s.user);
+  const logout = useAuth((s) => s.logout);
   const [open, setOpen] = useState(false);
+  const ready = status === "authenticated" || status === "anonymous";
 
   useEffect(() => {
-    if (!hydrated) return;
+    if (!ready) return;
     if (!user) router.replace("/login");
     else if (user.role !== "admin") router.replace("/dashboard");
-  }, [hydrated, user, router]);
+  }, [ready, user, router]);
 
-  if (!hydrated || !user || user.role !== "admin") return <Spinner label="Loading admin dashboard" />;
+  if (!ready || !user || user.role !== "admin") return <Spinner label="Loading admin dashboard" />;
 
   const handleLogout = () => {
-    logout();
-    toast("Logged out of demo admin session.", "info");
-    router.push("/login");
+    void logout().then(() => {
+      toast("You have been logged out.", "info");
+      router.push("/login");
+    });
   };
 
   return (
@@ -219,12 +218,6 @@ export function AdminShell({ children }: { children: ReactNode }) {
       <AdminSidebar open={open} onClose={() => setOpen(false)} onLogout={handleLogout} />
       <div className="flex min-w-0 flex-1 flex-col">
         <AdminHeader user={user} onMenu={() => setOpen(true)} onLogout={handleLogout} />
-        <div className="flex flex-wrap items-center justify-between gap-2 bg-amber-50 px-4 py-1.5 text-xs text-amber-800 sm:px-6">
-          <span>Admin demo mode · local mock data only · UI-level role check is not real security</span>
-          <button type="button" className="inline-flex items-center gap-1 font-medium hover:underline" onClick={() => { resetDemo(); toast("Demo data reset.", "info"); }}>
-            <RotateCcw className="h-3 w-3" aria-hidden /> Reset demo data
-          </button>
-        </div>
         <main id="main" className="flex-1 p-4 sm:p-6 lg:p-8">{children}</main>
       </div>
     </div>

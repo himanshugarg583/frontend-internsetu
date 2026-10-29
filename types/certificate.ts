@@ -11,7 +11,6 @@ export interface Certificate {
   endDate: string;
   status: "processing" | "issued" | "revoked";
   issuedAt: string | null;
-  isSample: true;
   revokedAt?: string;
   revokeReason?: string;
 }

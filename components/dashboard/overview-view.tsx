@@ -2,16 +2,21 @@
 
 import Link from "next/link";
 import { AlertTriangle, Award, BadgeCheck, CheckCircle2, Circle, Code2, Compass, Info, ListChecks, TrendingUp } from "lucide-react";
-import { Badge, Card, CardTitle, EmptyState, ProgressBar } from "@/components/ui";
+import { Badge, Button, Card, CardTitle, EmptyState, ProgressBar, Spinner } from "@/components/ui";
 import { StatCard } from "@/components/dashboard/stat-card";
 import { CertificateStatusBadge, InternshipStatusBadge, certificateStatusMeta } from "@/components/dashboard/status-badges";
-import { DEMO_TODAY } from "@/data";
 import { useDashboard } from "@/hooks/use-dashboard";
+import { errorMessage } from "@/lib/api/client";
 import { cn, formatDate, timeAgo } from "@/lib/utils";
 
 export function OverviewView() {
   const d = useDashboard();
   const firstName = d.user?.fullName.split(" ")[0] ?? "there";
+  const now = new Date().toISOString();
+
+  if (d.loading) return <Spinner label="Loading dashboard" />;
+  if (d.error && !d.internship)
+    return <Card><EmptyState icon={<AlertTriangle className="h-6 w-6" />} title="Could not load your dashboard" description={errorMessage(d.error)} action={<Button variant="outline" onClick={d.refetch}>Try again</Button>} /></Card>;
 
   if (!d.internship || !d.domain || !d.status) {
     return (
@@ -28,8 +33,8 @@ export function OverviewView() {
   const { internship, domain, status, progress, eligibility, certificateStatus, nextTask, activity } = d;
   const alerts: { text: string; ok: boolean }[] = eligibility
     ? [
-        { text: `50% tasks approved (${progress.approved}/${progress.total} done, ${eligibility.requiredApproved} needed)`, ok: eligibility.tasksMet },
-        { text: `Internship end date (${formatDate(internship.endDate)})${d.demoEndReached ? " — demo override on" : ""}`, ok: eligibility.endMet },
+        { text: `${eligibility.requiredPercent}% tasks approved (${progress.approved}/${progress.total} done, ${eligibility.requiredApproved} needed)`, ok: eligibility.tasksMet },
+        { text: `Internship end date (${formatDate(internship.endDate)})`, ok: eligibility.endMet },
       ]
     : [];
   const showOfferAlert = !d.offerLetter?.downloadedAt;
@@ -42,7 +47,7 @@ export function OverviewView() {
           <h1 className="text-2xl font-bold">Welcome back, {firstName}! 👋</h1>
           <p className="mt-1 text-sm text-slate-500">Here&apos;s your internship overview and progress.</p>
         </div>
-        <p className="text-sm text-slate-500">{formatDate(DEMO_TODAY)} <span className="text-xs">(demo date)</span></p>
+        <p className="text-sm text-slate-500">{formatDate(now)}</p>
       </div>
 
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
@@ -73,14 +78,14 @@ export function OverviewView() {
           <CardTitle>Certificate</CardTitle>
           <div className="flex items-center gap-2"><CertificateStatusBadge status={certificateStatus} /></div>
           <p className="mt-3 text-sm text-slate-500">
-            {certificateStatus === "locked" && "Unlocks after 50% tasks are approved and your internship ends."}
-            {certificateStatus === "awaiting_payment" && "You are eligible! Complete the demo payment to generate your sample certificate."}
-            {certificateStatus === "processing" && "Your sample certificate is being generated."}
-            {certificateStatus === "issued" && "Your sample certificate is ready to download."}
+            {certificateStatus === "locked" && `Unlocks after ${eligibility?.requiredPercent ?? 50}% tasks are approved.`}
+            {certificateStatus === "awaiting_payment" && "You are eligible! Complete the payment to generate your certificate."}
+            {certificateStatus === "processing" && "Your certificate is being generated."}
+            {certificateStatus === "issued" && "Your certificate is ready to download."}
             {certificateStatus === "revoked" && "This certificate has been revoked."}
           </p>
           <Link href={certificateStatus === "awaiting_payment" ? "/dashboard/payments" : "/dashboard/documents"} className="mt-4 inline-flex text-sm font-medium text-blue-600 hover:underline">
-            {certificateStatus === "awaiting_payment" ? "Go to Payments ?" : "View Documents ?"}
+            {certificateStatus === "awaiting_payment" ? "Go to Payments →" : "View Documents →"}
           </Link>
         </Card>
       </div>
@@ -132,7 +137,7 @@ export function OverviewView() {
                 </span>
                 {a.text}
               </span>
-              <span className="shrink-0 text-xs text-slate-400">{timeAgo(a.createdAt, a.createdAt > DEMO_TODAY ? new Date().toISOString() : DEMO_TODAY)}</span>
+              <span className="shrink-0 text-xs text-slate-400">{timeAgo(a.createdAt, now)}</span>
             </li>
           ))}
         </ul>

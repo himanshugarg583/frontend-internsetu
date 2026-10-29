@@ -1,39 +1,15 @@
-import { CERTIFICATE_TASK_THRESHOLD, DEMO_TODAY, getDomainById, getTaskTemplates } from "@/data";
-import type {
-  Activity,
-  Certificate,
-  CertificateStatus,
-  Domain,
-  Internship,
-  InternshipStatus,
-  OfferLetter,
-  Payment,
-  Submission,
-  TaskStatus,
-  TaskView,
-  TimelineItem,
-} from "@/types";
+import type { Activity, Certificate, CertificateStatus, Internship, InternshipStatus, OfferLetter, Payment, TaskStatus, TaskView, TimelineItem } from "@/types";
+import type { ApiEligibility, ApiProgress } from "@/lib/api/types";
 
-export function getInternshipStatus(i: Internship, today = DEMO_TODAY): InternshipStatus {
+export const nowIso = () => new Date().toISOString();
+
+export function getInternshipStatus(i: Internship, today = nowIso()): InternshipStatus {
+  if (i.cancelled) return "cancelled";
   const t = new Date(today).getTime();
   if (t < new Date(`${i.startDate}T00:00:00+05:30`).getTime()) return "upcoming";
-  if (t >= new Date(`${i.endDate}T00:00:00+05:30`).getTime()) return "completed";
+  // endDate is inclusive (last day of the internship).
+  if (t >= new Date(`${i.endDate}T00:00:00+05:30`).getTime() + 86_400_000) return "completed";
   return "active";
-}
-
-export function buildTasks(domain: Domain, offer: OfferLetter | undefined, subs: Submission[]): TaskView[] {
-  const templates = getTaskTemplates(domain);
-  const result: TaskView[] = [];
-  let prevApproved = Boolean(offer?.downloadedAt);
-  for (const t of templates) {
-    const submission = subs.find((s) => s.taskId === t.id);
-    let status: TaskStatus;
-    if (submission) status = submission.status;
-    else status = prevApproved ? "unlocked" : "locked";
-    result.push({ ...t, status, submission });
-    prevApproved = status === "approved";
-  }
-  return result;
 }
 
 export interface Progress {
@@ -43,12 +19,19 @@ export interface Progress {
   counts: Record<TaskStatus, number>;
 }
 
-export function computeProgress(tasks: TaskView[]): Progress {
+export function countTasks(tasks: TaskView[]): Record<TaskStatus, number> {
   const counts: Record<TaskStatus, number> = { locked: 0, unlocked: 0, submitted: 0, pending_review: 0, approved: 0, rejected: 0 };
   tasks.forEach((t) => counts[t.status]++);
-  const total = tasks.length;
-  const approved = counts.approved;
-  return { total, approved, percent: total ? Math.round((approved / total) * 100) : 0, counts };
+  return counts;
+}
+
+/** Uses the server progress (approved, active, non-joining tasks) when available. */
+export function computeProgress(tasks: TaskView[], server?: ApiProgress): Progress {
+  const counts = countTasks(tasks);
+  if (server) return { total: server.totalTasks, approved: server.approvedTasks, percent: Math.round(server.percent), counts };
+  const graded = tasks.filter((t) => !t.isJoining);
+  const approved = graded.filter((t) => t.status === "approved").length;
+  return { total: graded.length, approved, percent: graded.length ? Math.round((approved / graded.length) * 100) : 0, counts };
 }
 
 export interface Eligibility {
@@ -56,25 +39,32 @@ export interface Eligibility {
   endMet: boolean;
   eligible: boolean;
   requiredApproved: number;
+  requiredPercent: number;
+  reasons: string[];
 }
 
-export function computeEligibility(progress: Progress, internship: Internship, demoEndReached: boolean, today = DEMO_TODAY): Eligibility {
-  const requiredApproved = Math.ceil(progress.total * CERTIFICATE_TASK_THRESHOLD);
-  const tasksMet = progress.approved >= requiredApproved && progress.total > 0;
-  const endMet = demoEndReached || getInternshipStatus(internship, today) === "completed";
-  return { tasksMet, endMet, eligible: tasksMet && endMet, requiredApproved };
+export function mapEligibility(e: ApiEligibility, progress: Progress, cancelled = false): Eligibility {
+  return {
+    tasksMet: e.progressMet,
+    endMet: e.endDateReached,
+    eligible: Boolean(e.eligible && !cancelled),
+    requiredApproved: Math.ceil((progress.total * e.requiredPercent) / 100),
+    requiredPercent: e.requiredPercent,
+    reasons: e.reasons,
+  };
 }
 
 export function computeCertificateStatus(eligibility: Eligibility, cert: Certificate | undefined, paid: boolean): CertificateStatus {
   if (cert) return cert.status;
+  if (paid) return "processing";
   if (!eligibility.eligible) return "locked";
-  return paid ? "processing" : "awaiting_payment";
+  return "awaiting_payment";
 }
 
-export function buildTimeline(i: Internship, offer: OfferLetter | undefined, cert: Certificate | undefined, today = DEMO_TODAY): TimelineItem[] {
+export function buildTimeline(i: Internship, offer: OfferLetter | undefined, cert: Certificate | undefined, today = nowIso()): TimelineItem[] {
   const t = new Date(today).getTime();
   const start = new Date(`${i.startDate}T00:00:00+05:30`).getTime();
-  const end = new Date(`${i.endDate}T00:00:00+05:30`).getTime();
+  const end = new Date(`${i.endDate}T00:00:00+05:30`).getTime() + 86_400_000;
   const mid = new Date(start + (end - start) / 2).toISOString();
   return [
     { label: "Enrollment Confirmed", date: i.enrolledAt, done: true },
@@ -89,7 +79,7 @@ export function buildTimeline(i: Internship, offer: OfferLetter | undefined, cer
 export function buildActivity(tasks: TaskView[], offer: OfferLetter | undefined, internship: Internship, payments: Payment[], cert: Certificate | undefined): Activity[] {
   const items: Activity[] = [];
   items.push({ id: "act_enroll", text: "Enrolled in internship", createdAt: internship.enrolledAt, kind: "info" });
-  if (offer) items.push({ id: "act_offer", text: "Offer letter generated", createdAt: offer.issuedAt, kind: "info" });
+  if (offer?.downloadedAt) items.push({ id: "act_offer", text: "Offer letter downloaded", createdAt: offer.downloadedAt, kind: "info" });
   for (const t of tasks) {
     const s = t.submission;
     if (!s) continue;
@@ -98,18 +88,14 @@ export function buildActivity(tasks: TaskView[], offer: OfferLetter | undefined,
     if (s.reviewedAt && (s.status === "approved" || s.status === "rejected"))
       items.push({
         id: `act_rev_${s.id}`,
-        text: `${short} ${s.status === "approved" ? "approved" : "needs changes"} (demo review)`,
+        text: `${short} ${s.status === "approved" ? "approved" : "needs changes"}`,
         createdAt: s.reviewedAt,
         kind: s.status === "approved" ? "success" : "warning",
       });
   }
-  payments.forEach((p) => items.push({ id: `act_pay_${p.id}`, text: `Demo payment ${p.status === "success" ? "successful" : "failed"}`, createdAt: p.createdAt, kind: p.status === "success" ? "success" : "warning" }));
-  if (cert?.issuedAt) items.push({ id: "act_cert", text: "Sample certificate generated", createdAt: cert.issuedAt, kind: "success" });
+  payments
+    .filter((p) => p.status !== "pending")
+    .forEach((p) => items.push({ id: `act_pay_${p.id}`, text: `Payment ${p.status === "success" ? "successful" : p.status}`, createdAt: p.paidAt ?? p.createdAt, kind: p.status === "success" ? "success" : "warning" }));
+  if (cert?.issuedAt) items.push({ id: "act_cert", text: cert.status === "revoked" ? "Certificate revoked" : "Certificate issued", createdAt: cert.revokedAt ?? cert.issuedAt, kind: cert.status === "revoked" ? "warning" : "success" });
   return items.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
-}
-
-export function resolveDomain(i: Internship): Domain {
-  const d = getDomainById(i.domainId);
-  if (!d) throw new Error(`Unknown domain ${i.domainId}`);
-  return d;
 }

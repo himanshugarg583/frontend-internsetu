@@ -19,7 +19,7 @@ export function TaskStatusBadge({ status }: { status: TaskStatus }) {
 }
 
 export function InternshipStatusBadge({ status }: { status: InternshipStatus }) {
-  const m = { active: ["Active", "green"], completed: ["Completed", "blue"], upcoming: ["Upcoming", "amber"] } as const;
+  const m = { active: ["Active", "green"], completed: ["Completed", "blue"], upcoming: ["Upcoming", "amber"], cancelled: ["Cancelled", "red"] } as const;
   return <Badge tone={m[status][1]}>{m[status][0]}</Badge>;
 }
 
@@ -27,7 +27,7 @@ export const certificateStatusMeta: Record<CertificateStatus, { label: string; t
   locked: { label: "Locked", tone: "amber" },
   awaiting_payment: { label: "Awaiting Payment", tone: "blue" },
   processing: { label: "Processing", tone: "blue" },
-  issued: { label: "Issued (Sample)", tone: "green" },
+  issued: { label: "Issued", tone: "green" },
   revoked: { label: "Revoked", tone: "red" },
 };
 

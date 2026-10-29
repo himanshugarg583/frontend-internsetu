@@ -1,41 +1,52 @@
-"use client";
+﻿"use client";
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { KeyRound } from "lucide-react";
-import { Button, DemoBanner, EmptyState, Field, Input } from "@/components/ui";
+import { Button, DemoBanner, EmptyState, Field, Input, Spinner } from "@/components/ui";
 import { useToast } from "@/components/ui/toast";
+import { errorMessage } from "@/lib/api/client";
+import { authApi } from "@/lib/api/endpoints";
 import { resetSchema, type ResetValues } from "@/lib/validation";
-import { useDemoStore } from "@/store/demo-store";
+import { getPendingOtp, setPendingOtp, type PendingOtp } from "@/store/auth-store";
 
 export default function ResetPasswordPage() {
   const router = useRouter();
   const toast = useToast();
-  const pending = useDemoStore((s) => s.pendingOtp);
-  const hydrated = useDemoStore((s) => s.hydrated);
-  const reset = useDemoStore((s) => s.resetPassword);
+  const [pending, setPending] = useState<PendingOtp | null | undefined>(undefined);
   const [error, setError] = useState<string | null>(null);
   const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm<ResetValues>({ resolver: zodResolver(resetSchema) });
 
-  if (hydrated && (!pending || pending.purpose !== "reset"))
+  useEffect(() => {
+    // sessionStorage is only available after mount.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setPending(getPendingOtp());
+  }, []);
+
+  if (pending === undefined) return <Spinner label="Loading" />;
+  if (!pending || pending.purpose !== "reset")
     return <EmptyState icon={<KeyRound className="h-6 w-6" />} title="No reset in progress" description="Start from the Forgot Password screen." action={<Link href="/forgot-password" className="text-blue-600 hover:underline">Forgot password</Link>} />;
 
   const onSubmit = async (v: ResetValues) => {
     setError(null);
-    await new Promise((r) => setTimeout(r, 400));
-    const res = reset(v.otp, v.password);
-    if (res.ok) { toast("Demo password updated. Please sign in."); router.push("/login"); }
-    else setError(res.error);
+    try {
+      await authApi.reset(pending.email, v.otp, v.password);
+      setPendingOtp(null);
+      toast("Password updated. Please sign in.");
+      router.push("/login");
+    } catch (e) {
+      setError(errorMessage(e));
+    }
   };
 
   return (
     <div>
       <h1 className="text-2xl font-bold">Reset password</h1>
-      <p className="mt-1 text-sm text-slate-500">Resetting password for <strong>{pending?.email}</strong>.</p>
-      <DemoBanner className="mt-4">Demo mode — no email was sent. Your demo reset code is <strong className="tracking-widest">{pending?.code}</strong>.</DemoBanner>
+      <p className="mt-1 text-sm text-slate-500">Resetting password for <strong>{pending.email}</strong>.</p>
+      <DemoBanner className="mt-4">If an account exists for this email, a 6-digit reset code has been sent to it.</DemoBanner>
       <form onSubmit={handleSubmit(onSubmit)} className="mt-6 space-y-4" noValidate>
         <Field label="Reset code" required error={errors.otp?.message}>{(id, d) => <Input id={id} aria-describedby={d} inputMode="numeric" maxLength={6} invalid={!!errors.otp} {...register("otp")} />}</Field>
         <Field label="New password" required error={errors.password?.message} hint="8+ chars, one uppercase, one number">{(id, d) => <Input id={id} aria-describedby={d} type="password" autoComplete="new-password" invalid={!!errors.password} {...register("password")} />}</Field>

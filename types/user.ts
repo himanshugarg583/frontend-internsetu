@@ -7,17 +7,15 @@ export interface User {
   fullName: string;
   email: string;
   phone: string;
-  dob: string;
-  gender: Gender;
   college: string;
   course: string;
   year: string;
+  dob: string;
+  gender: Gender;
   city: string;
   emailVerified: boolean;
   accountStatus: AccountStatus;
   role: UserRole;
   avatarUrl: string | null;
-  /** Demo only – never store real passwords like this. */
-  demoPassword: string;
   joinedAt: string;
 }

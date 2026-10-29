@@ -1,4 +1,4 @@
-export type InternshipStatus = "active" | "completed" | "upcoming";
+export type InternshipStatus = "active" | "completed" | "upcoming" | "cancelled";
 /** Admin-facing status: "pending" = not started yet. */
 export type AdminInternshipStatus = "active" | "completed" | "cancelled" | "pending";
 
@@ -7,13 +7,12 @@ export interface Internship {
   userId: string;
   domainId: string;
   internId: string;
-  durationMonths: number;
+  durationWeeks: number;
   startDate: string;
   endDate: string;
   enrolledAt: string;
   mentor: string | null;
-  cancelledAt?: string;
-  cancelReason?: string;
+  cancelled?: boolean;
 }
 
 export interface OfferLetter {

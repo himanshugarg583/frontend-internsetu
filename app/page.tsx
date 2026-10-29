@@ -1,16 +1,17 @@
-"use client";
+﻿"use client";
 
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { Spinner } from "@/components/ui";
-import { useDemoStore } from "@/store/demo-store";
+import { useAuth } from "@/store/auth-store";
 
 export default function Home() {
   const router = useRouter();
-  const hydrated = useDemoStore((s) => s.hydrated);
-  const role = useDemoStore((s) => s.users.find((u) => u.id === s.currentUserId)?.role);
+  const status = useAuth((s) => s.status);
+  const role = useAuth((s) => s.user?.role);
   useEffect(() => {
-    if (hydrated) router.replace(role === "admin" ? "/admin" : role ? "/dashboard" : "/login");
-  }, [hydrated, role, router]);
+    if (status === "authenticated") router.replace(role === "admin" ? "/admin" : "/dashboard");
+    else if (status === "anonymous") router.replace("/login");
+  }, [status, role, router]);
   return <Spinner label="Redirecting" />;
 }

@@ -1,63 +1,13 @@
-import { DEMO_TODAY } from "@/data";
-import type { AdminInternshipStatus, Certificate, Domain, Internship, OfferLetter, Payment, Submission, User } from "@/types";
-import { buildTasks, computeEligibility, computeProgress, getInternshipStatus, type Eligibility, type Progress } from "./selectors";
-import type { TaskView } from "@/types";
+﻿import type { AdminInternshipStatus } from "@/types";
+import type { ApiEnrollmentStatus } from "@/lib/api/types";
 
-export interface EnrollmentRow {
-  internship: Internship;
-  user: User | undefined;
-  domain: Domain | undefined;
-  status: AdminInternshipStatus;
-  tasks: TaskView[];
-  progress: Progress;
-  eligibility: Eligibility | null;
-  offerLetter: OfferLetter | undefined;
-  payments: Payment[];
-  paid: boolean;
-  certificate: Certificate | undefined;
-}
-
-export function getAdminInternshipStatus(i: Internship, today = DEMO_TODAY): AdminInternshipStatus {
-  if (i.cancelledAt) return "cancelled";
-  const s = getInternshipStatus(i, today);
-  return s === "upcoming" ? "pending" : s;
-}
-
-export interface AdminSource {
-  users: User[];
-  internships: Internship[];
-  offerLetters: OfferLetter[];
-  submissions: Submission[];
-  payments: Payment[];
-  certificates: Certificate[];
-  domains: Domain[];
-}
-
-export function buildEnrollments(src: AdminSource): EnrollmentRow[] {
-  return src.internships.map((internship) => {
-    const user = src.users.find((u) => u.id === internship.userId);
-    const domain = src.domains.find((d) => d.id === internship.domainId);
-    const offerLetter = src.offerLetters.find((o) => o.internshipId === internship.id);
-    const subs = src.submissions.filter((s) => s.internshipId === internship.id);
-    const tasks = domain ? buildTasks(domain, offerLetter, subs) : [];
-    const progress = computeProgress(tasks);
-    const status = getAdminInternshipStatus(internship);
-    const eligibility = domain && status !== "cancelled" ? computeEligibility(progress, internship, false) : null;
-    const payments = src.payments.filter((p) => p.internshipId === internship.id || (!p.internshipId && p.userId === internship.userId));
-    return {
-      internship,
-      user,
-      domain,
-      status,
-      tasks,
-      progress,
-      eligibility,
-      offerLetter,
-      payments,
-      paid: payments.some((p) => p.status === "success"),
-      certificate: src.certificates.find((c) => c.internshipId === internship.id),
-    };
-  });
+/** ACTIVE enrollments that have not started yet are shown as "pending" to admins. */
+export function adminInternshipStatus(status: ApiEnrollmentStatus, startDate: string, today = new Date().toISOString()): AdminInternshipStatus {
+  if (status === "CANCELLED") return "cancelled";
+  if (status === "COMPLETED") return "completed";
+  const t = new Date(today).getTime();
+  if (t < new Date(`${startDate.slice(0, 10)}T00:00:00+05:30`).getTime()) return "pending";
+  return "active";
 }
 
 export const monthKey = (isoValue: string) => new Date(new Date(isoValue).getTime() + 5.5 * 3600_000).toISOString().slice(0, 7);
@@ -67,21 +17,24 @@ export function monthLabel(key: string) {
   return new Date(Date.UTC(y, m - 1, 1)).toLocaleString("en-IN", { month: "short", timeZone: "UTC" });
 }
 
-export function countBy<T>(items: T[], key: (t: T) => string): Record<string, number> {
-  return items.reduce<Record<string, number>>((acc, it) => {
-    const k = key(it);
-    acc[k] = (acc[k] ?? 0) + 1;
-    return acc;
-  }, {});
+/** Last `n` month keys (YYYY-MM) ending with the current month. */
+export function lastMonths(n: number, today = new Date()): string[] {
+  const out: string[] = [];
+  for (let i = n - 1; i >= 0; i--) {
+    const d = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth() - i, 1));
+    out.push(d.toISOString().slice(0, 7));
+  }
+  return out;
 }
 
-export function inDateRange(value: string, from?: string, to?: string) {
-  const d = new Date(new Date(value).getTime() + 5.5 * 3600_000).toISOString().slice(0, 10);
-  return (!from || d >= from) && (!to || d <= to);
+/** Month keys covered by an inclusive YYYY-MM-DD range. */
+export function monthsBetween(from: string, to: string): string[] {
+  const out: string[] = [];
+  const start = new Date(`${from.slice(0, 7)}-01T00:00:00Z`);
+  const end = new Date(`${to.slice(0, 7)}-01T00:00:00Z`);
+  for (let d = start; d <= end && out.length < 60; d = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1))) out.push(d.toISOString().slice(0, 7));
+  return out;
 }
-
-/** Revenue counts only successful (not refunded) payments. */
-export const revenueOf = (payments: Payment[]) => payments.filter((p) => p.status === "success").reduce((sum, p) => sum + p.amount, 0);
 
 export function pctChange(current: number, previous: number): number | null {
   if (!previous) return current ? 100 : null;

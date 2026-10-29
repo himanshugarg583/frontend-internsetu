@@ -3,8 +3,9 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useMemo, useState } from "react";
-import { Compass, Inbox, Lock } from "lucide-react";
-import { Badge, Button, Card, EmptyState, PageHeader, ProgressBar } from "@/components/ui";
+import { AlertTriangle, Compass, Inbox, Lock } from "lucide-react";
+import { Badge, Button, Card, EmptyState, PageHeader, ProgressBar, Spinner } from "@/components/ui";
+import { errorMessage } from "@/lib/api/client";
 import { TaskStatusBadge } from "@/components/dashboard/status-badges";
 import { SubmitTaskModal } from "@/components/tasks/submit-task-modal";
 import { TaskDetailModal } from "@/components/tasks/task-detail-modal";
@@ -24,7 +25,7 @@ const filterMatch: Record<Filter, (s: TaskStatus) => boolean> = {
 const filterLabels: Record<Filter, string> = { all: "All Tasks", pending: "Pending", review: "In Review", approved: "Approved", rejected: "Rejected", locked: "Locked" };
 
 export function TasksView() {
-  const { tasks, progress, submitTask, mockReview, internshipId } = useTasks();
+  const { tasks, progress, submitTask, internshipId, loading, error, refetch } = useTasks();
   const params = useSearchParams();
   const [filter, setFilter] = useState<Filter>("all");
   const [detailId, setDetailId] = useState<string | null>(params.get("task"));
@@ -32,6 +33,10 @@ export function TasksView() {
   const visible = useMemo(() => tasks.filter((t) => filterMatch[filter](t.status)), [tasks, filter]);
   const detail = tasks.find((t) => t.id === detailId) ?? null;
   const submitting = tasks.find((t) => t.id === submitId) ?? null;
+
+  if (loading) return <Spinner label="Loading tasks" />;
+  if (error && !tasks.length)
+    return <Card><EmptyState icon={<AlertTriangle className="h-6 w-6" />} title="Could not load your tasks" description={errorMessage(error)} action={<Button variant="outline" onClick={() => void refetch()}>Try again</Button>} /></Card>;
 
   if (!internshipId)
     return (
@@ -74,7 +79,7 @@ export function TasksView() {
                   <p className="text-xs text-slate-500">
                     {t.status === "approved" && `Approved on ${formatDate(t.submission?.reviewedAt)}`}
                     {(t.status === "submitted" || t.status === "pending_review" || t.status === "rejected") && `Submitted on ${formatDate(t.submission?.submittedAt)}`}
-                    {t.status === "locked" && <span className="inline-flex items-center gap-1"><Lock className="h-3 w-3" aria-hidden /> {t.isJoining ? "Download offer letter first" : "Unlocks after previous approval"}</span>}
+                    {t.status === "locked" && <span className="inline-flex items-center gap-1"><Lock className="h-3 w-3" aria-hidden /> {t.isJoining ? "Download offer letter first" : "Unlocks after joining task approval"}</span>}
                   </p>
                   <div className="flex gap-2">
                     <Button size="sm" variant="outline" onClick={() => setDetailId(t.id)}>{t.submission ? "View Submission" : "View Details"}</Button>
@@ -86,8 +91,8 @@ export function TasksView() {
           </ul>
         )}
       </Card>
-      <TaskDetailModal task={detail} onClose={() => setDetailId(null)} onSubmit={openSubmit} onMockReview={mockReview} />
-      <SubmitTaskModal task={submitting} onClose={() => setSubmitId(null)} onSubmit={(v) => submitting && submitTask(internshipId, submitting.id, v)} />
+      <TaskDetailModal task={detail} onClose={() => setDetailId(null)} onSubmit={openSubmit} />
+      <SubmitTaskModal task={submitting} onClose={() => setSubmitId(null)} onSubmit={(v) => (submitting ? submitTask(internshipId, submitting.id, v) : Promise.resolve({ ok: false as const, error: "No task selected." }))} />
     </div>
   );
 }
