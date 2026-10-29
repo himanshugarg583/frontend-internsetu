@@ -113,7 +113,7 @@ export function PaymentsView() {
           </div>
           <p className="text-sm text-slate-600">You&apos;ll complete the payment securely with Razorpay (UPI, cards, net banking and wallets).</p>
           {error && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
-          <p className="flex items-center gap-1 text-xs text-slate-400"><ShieldCheck className="h-3 w-3" aria-hidden /> Card and UPI details are handled by Razorpay and never reach InternSetu.</p>
+          <p className="flex items-center gap-1 text-xs text-slate-400"><ShieldCheck className="h-3 w-3" aria-hidden /> Card and UPI details are handled by Razorpay and never reach Infovance Technology.</p>
         </div>
       </Modal>
     </div>

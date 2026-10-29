@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useCallback, useMemo } from "react";
 import { ApiError, errorMessage } from "@/lib/api/client";
@@ -30,7 +30,7 @@ export function usePayments() {
         amount: order.amountPaise,
         currency: order.currency,
         order_id: order.orderId,
-        name: "InternSetu",
+        name: "Infovance Technology",
         description: "Internship Certificate Fee",
         prefill: { name: user?.fullName, email: user?.email, contact: user?.phone || undefined },
         theme: { color: "#2563eb" },

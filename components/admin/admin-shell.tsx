@@ -3,8 +3,9 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Award, BarChart3, Bell, Briefcase, CreditCard, GraduationCap, Inbox, Layers, LayoutDashboard, ListChecks, LogOut, Menu, Search, Settings, ShieldCheck, Users, X } from "lucide-react";
+import { Award, BarChart3, Bell, Briefcase, CreditCard, Inbox, Layers, LayoutDashboard, ListChecks, LogOut, Menu, MessageSquare, Search, Settings, ShieldCheck, Users, X } from "lucide-react";
 import { Spinner } from "@/components/ui";
+import { BrandMark } from "@/components/brand-mark";
 import { useToast } from "@/components/ui/toast";
 import { Avatar } from "@/components/layout/header";
 import { adminNavItems } from "@/lib/nav";
@@ -15,7 +16,7 @@ import { useAuth } from "@/store/auth-store";
 import { cn, timeAgo } from "@/lib/utils";
 import type { User } from "@/types";
 
-const icons = { LayoutDashboard, Users, Layers, ListChecks, Briefcase, Inbox, CreditCard, Award, BarChart3, Settings };
+const icons = { LayoutDashboard, Users, Layers, ListChecks, Briefcase, Inbox, CreditCard, Award, MessageSquare, BarChart3, Settings };
 
 const isActive = (pathname: string, href: string) => (href === "/admin" ? pathname === "/admin" : pathname.startsWith(href));
 
@@ -46,7 +47,7 @@ export function AdminSidebar({ open, onClose, onLogout }: { open: boolean; onClo
       >
         <div className="flex h-16 items-center justify-between px-5">
           <Link href="/admin" className="flex items-center gap-2 text-lg font-bold text-white" onClick={onClose}>
-            <GraduationCap className="h-7 w-7 text-blue-400" aria-hidden /> InternSetu
+            <BrandMark light size={32} />
             <span className="rounded bg-blue-600/20 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-blue-300">Admin</span>
           </Link>
           <button type="button" className="rounded p-1 hover:bg-white/10 lg:hidden" onClick={onClose} aria-label="Close navigation"><X className="h-5 w-5" /></button>

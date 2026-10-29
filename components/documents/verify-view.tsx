@@ -1,9 +1,10 @@
-"use client";
+﻿"use client";
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useState, type FormEvent } from "react";
-import { AlertTriangle, Award, CheckCircle2, ExternalLink, GraduationCap, SearchX, XCircle } from "lucide-react";
+import { BrandMark } from "@/components/brand-mark";
+import { AlertTriangle, Award, CheckCircle2, SearchX, XCircle } from "lucide-react";
 import { Button, Card, DemoBanner, Field, Input, InfoRow, Spinner } from "@/components/ui";
 import { ApiError, errorMessage, API_URL } from "@/lib/api/client";
 import { publicApi } from "@/lib/api/endpoints";
@@ -27,7 +28,7 @@ export function VerifyView({ initialId }: { initialId?: string }) {
 
   return (
     <div className="mx-auto max-w-xl px-4 py-10">
-      <Link href="/" className="mb-6 flex items-center gap-2 text-xl font-bold"><GraduationCap className="h-7 w-7 text-blue-600" aria-hidden /> InternSetu</Link>
+      <Link href="/" className="mb-6 flex items-center gap-2 text-xl font-bold"><BrandMark size={36} /></Link>
       <h1 className="text-2xl font-bold">Verify a Certificate</h1>
       <p className="mt-1 text-sm text-slate-500">Enter a certificate verification ID.</p>
       <DemoBanner className="mt-4">The verification ID is printed on the certificate (e.g. ISC-XXXXXXXXXXXX) and encoded in its QR code.</DemoBanner>
@@ -40,7 +41,7 @@ export function VerifyView({ initialId }: { initialId?: string }) {
           {result.loading ? (
             <Spinner label="Verifying certificate" />
           ) : notFound ? (
-            <div className="flex items-center gap-3 text-red-700"><SearchX className="h-6 w-6" aria-hidden /> No certificate found for “{query}”.</div>
+            <div className="flex items-center gap-3 text-red-700"><SearchX className="h-6 w-6" aria-hidden /> No certificate found for â€œ{query}â€.</div>
           ) : result.error ? (
             <div className="flex items-center gap-3 text-red-700"><AlertTriangle className="h-6 w-6" aria-hidden /> {errorMessage(result.error)}</div>
           ) : found ? (
@@ -53,7 +54,7 @@ export function VerifyView({ initialId }: { initialId?: string }) {
                 <InfoRow label="Holder" value={found.holderName} />
                 <InfoRow label="Domain" value={found.domainName} />
                 <InfoRow label="Intern ID" value={found.internId} />
-                <InfoRow label="Duration" value={`${formatDate(found.startDate)} – ${formatDate(found.endDate)}`} />
+                <InfoRow label="Duration" value={`${formatDate(found.startDate)} â€“ ${formatDate(found.endDate)}`} />
                 <InfoRow label="Issued" value={formatDate(found.issuedAt)} />
                 {found.revokedAt && <InfoRow label="Revoked" value={formatDate(found.revokedAt)} />}
               </dl>

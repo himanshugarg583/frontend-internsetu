@@ -10,6 +10,9 @@ import type {
   ApiEligibility,
   ApiEnrollment,
   ApiEnrollmentDetail,
+  ApiEnquiry,
+  ApiEnquiryStatus,
+  ApiEnquiryType,
   ApiPayment,
   ApiPaymentOrder,
   ApiPaymentReport,
@@ -73,6 +76,8 @@ export const fileApi = {
 };
 
 export const publicApi = {
+  contact: (body: { name: string; email: string; subject: string; type: ApiEnquiryType; message: string; consent: true; website?: string }) =>
+    api<{ id: string; createdAt: string }>("/contact", { method: "POST", body, auth: false }),
   verifyCertificate: (id: string) => api<ApiVerifyResult>(`/certificates/verify/${encodeURIComponent(id.trim())}`, { auth: false }),
 };
 
@@ -126,6 +131,9 @@ export const adminApi = {
   paymentReport: (q: Q) => api<ApiPaymentReport>("/admin/reports/payments", { query: q }),
   taskCompletionReport: (q: Q) => api<ApiReportsOverview["taskCompletion"]>("/admin/reports/task-completion", { query: q }),
 
+  enquiries: (q: Q) => api<Paged<ApiEnquiry>>("/admin/enquiries", { query: q }),
+  updateEnquiry: (id: string, body: { status?: ApiEnquiryStatus; adminNote?: string | null }) =>
+    api<ApiEnquiry>(`/admin/enquiries/${id}`, { method: "PATCH", body }),
   settings: () => api<ApiSettings>("/admin/settings"),
   updateSettings: (body: Partial<{ platformName: string; supportEmail: string | null; supportPhone: string | null; notifications: Partial<ApiSettings["notifications"]> }>) =>
     api<ApiSettings>("/admin/settings", { method: "PATCH", body }),

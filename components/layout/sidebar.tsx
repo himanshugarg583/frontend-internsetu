@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Briefcase, CreditCard, FileText, GraduationCap, LayoutDashboard, ListChecks, LogOut, User, X } from "lucide-react";
+import { Briefcase, CreditCard, FileText, LayoutDashboard, ListChecks, LogOut, User, X } from "lucide-react";
 import { navItems } from "@/lib/nav";
+import { BrandMark } from "@/components/brand-mark";
 import { cn } from "@/lib/utils";
 
 const icons = { LayoutDashboard, Briefcase, ListChecks, FileText, CreditCard, User };
@@ -23,7 +24,7 @@ export function Sidebar({ open, onClose, onLogout }: { open: boolean; onClose: (
       >
         <div className="flex h-16 items-center justify-between px-5">
           <Link href="/dashboard" className="flex items-center gap-2 text-lg font-bold text-white" onClick={onClose}>
-            <GraduationCap className="h-7 w-7 text-blue-400" aria-hidden /> InternSetu
+            <BrandMark light size={32} />
           </Link>
           <button type="button" className="rounded p-1 hover:bg-white/10 lg:hidden" onClick={onClose} aria-label="Close navigation"><X className="h-5 w-5" /></button>
         </div>

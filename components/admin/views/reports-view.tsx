@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useMemo, useState } from "react";
 import { Award, BarChart3, CheckCircle2, Download, IndianRupee, Users } from "lucide-react";
@@ -26,7 +26,7 @@ const reportSections = [
 ] as const;
 type ReportSectionId = (typeof reportSections)[number]["id"];
 
-const inr = (v: number) => (v >= 1000 ? `₹${(v / 1000).toFixed(1)}k` : `₹${Math.round(v)}`);
+const inr = (v: number) => (v >= 1000 ? `â‚¹${(v / 1000).toFixed(1)}k` : `â‚¹${Math.round(v)}`);
 const defaultRange = () => {
   const now = new Date();
   const from = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 7, 1)).toISOString().slice(0, 10);
@@ -143,7 +143,7 @@ export function AdminReportsView() {
         }
       }
       if (!rows.length) { toast("No records to export for the current filters.", "error"); return; }
-      downloadFile(`internsetu-${exportSection}-${from || "all"}-to-${to || "all"}.csv`, toCsv(rows));
+      downloadFile(`infovance-${exportSection}-${from || "all"}-to-${to || "all"}.csv`, toCsv(rows));
       toast(`Exported ${rows.length} record(s) to CSV.`);
     } catch (e) {
       toast(errorMessage(e), "error");
@@ -186,7 +186,7 @@ export function AdminReportsView() {
             <ChartCard title="Student registrations"><BarChart data={r.registrations} /></ChartCard>
             <ChartCard title="Domain-wise enrollments"><HBarList data={r.byDomain} /></ChartCard>
             <ChartCard title="Internship status distribution"><DonutChart data={r.internshipStatus} /></ChartCard>
-            <ChartCard title={`Task review outcomes · ${r.approvalRate}% approval`}><DonutChart data={r.submissionStatus} /></ChartCard>
+            <ChartCard title={`Task review outcomes Â· ${r.approvalRate}% approval`}><DonutChart data={r.submissionStatus} /></ChartCard>
             <ChartCard title="Monthly revenue"><LineChart data={r.revenue} format={inr} /></ChartCard>
             <ChartCard title="Payment success / failure"><DonutChart data={r.paymentStatus} /></ChartCard>
             <ChartCard title="Certificates issued"><BarChart data={r.certificates} color="#f59e0b" /></ChartCard>

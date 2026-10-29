@@ -325,3 +325,19 @@ export interface ApiReportsOverview {
   certificates: { total: number; rows: { period: string; issued: number; valid: number; revoked: number }[] };
   paymentStatus: ApiDistribution<ApiPaymentStatus>;
 }
+
+export type ApiEnquiryType = "GENERAL" | "ENROLLMENT" | "TASK_SUBMISSION" | "PAYMENT" | "CERTIFICATE" | "TECHNICAL" | "OTHER";
+export type ApiEnquiryStatus = "NEW" | "IN_PROGRESS" | "RESOLVED" | "CLOSED";
+export interface ApiEnquiry {
+  id: string;
+  name: string;
+  email: string;
+  subject: string;
+  type: ApiEnquiryType;
+  message: string;
+  status: ApiEnquiryStatus;
+  adminNote: string | null;
+  resolvedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}

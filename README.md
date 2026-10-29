@@ -1,4 +1,4 @@
-﻿# InternSetu – Student Dashboard (Frontend Demo)
+﻿# Infovance Technology – Student Dashboard (Frontend Demo)
 
 Next.js 16 (App Router) + TypeScript + Tailwind CSS + Lucide + React Hook Form/Zod + Zustand.
 

@@ -35,7 +35,7 @@ function CertificatePreview({ cert }: { cert: Certificate }) {
     <div className="relative overflow-hidden rounded-xl border-4 border-double border-blue-200 bg-gradient-to-br from-white to-blue-50 p-6 text-center">
       {cert.status === "revoked" && <span className="absolute right-4 top-4 rotate-12 rounded border-2 border-red-500 px-2 py-0.5 text-xs font-bold uppercase text-red-600">Revoked</span>}
       <GraduationCap className="mx-auto h-8 w-8 text-blue-600" aria-hidden />
-      <p className="mt-1 text-xs font-semibold uppercase tracking-[0.2em] text-blue-700">InternSetu</p>
+      <p className="mt-1 text-xs font-semibold uppercase tracking-[0.2em] text-blue-700">Infovance Technology</p>
       <p className="mt-3 text-lg font-bold text-slate-900">Certificate of Internship Completion</p>
       <p className="mt-3 text-xs text-slate-500">This is to certify that</p>
       <p className="mt-1 font-serif text-2xl font-semibold text-slate-900">{cert.holderName}</p>

@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -44,7 +44,7 @@ export default function LoginPage() {
         {error && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
         <Button type="submit" className="w-full" loading={isSubmitting}>Sign in</Button>
       </form>
-      <p className="mt-6 text-center text-sm text-slate-500">New to InternSetu? <Link href="/register" className="font-medium text-blue-600 hover:underline">Create an account</Link></p>
+      <p className="mt-6 text-center text-sm text-slate-500">New to Infovance Technology? <Link href="/register" className="font-medium text-blue-600 hover:underline">Create an account</Link></p>
     </div>
   );
 }
