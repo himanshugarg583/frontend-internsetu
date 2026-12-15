@@ -97,21 +97,10 @@ export function DomainExplorer() {
   );
 }
 
-const DURATION_FEES: Record<number, number> = {
-  4: 129,
-  6: 169,
-  8: 199,
-  12: 299,
-  16: 399,
-  20: 499,
-  24: 599,
-};
-
 function EnrollModal({ domain, durations, onClose }: { domain: Domain | null; durations: number[]; onClose: () => void }) {
   const router = useRouter();
   const toast = useToast();
   const { enroll } = useInternship();
-  const config = useConfig();
   const minDate = todayIst();
   const { register, handleSubmit, control, reset, formState: { errors, isSubmitting } } = useForm<EnrollValues>({
     resolver: zodResolver(enrollSchema),
@@ -136,14 +125,11 @@ function EnrollModal({ domain, durations, onClose }: { domain: Domain | null; du
         <Field label="Duration" required error={errors.durationWeeks?.message}>
           {(id, d) => (
             <Select id={id} aria-describedby={d} {...register("durationWeeks", { valueAsNumber: true })}>
-              {durations.map((w) => {
-                const price = config.data?.durationFees?.[w] ?? DURATION_FEES[w];
-                return (
-                  <option key={w} value={w}>
-                    {w} week{w > 1 ? "s" : ""}{price ? ` — ₹${price} (incl. GST)` : ""}
-                  </option>
-                );
-              })}
+              {durations.map((w) => (
+                <option key={w} value={w}>
+                  {w} week{w > 1 ? "s" : ""}
+                </option>
+              ))}
             </Select>
           )}
         </Field>
@@ -152,11 +138,7 @@ function EnrollModal({ domain, durations, onClose }: { domain: Domain | null; du
         </Field>
         {start && dur > 0 && (
           <p className="text-sm text-slate-600">
-            Your internship will run from <strong>{formatDate(start)}</strong> to <strong>{formatDate(addWeeks(start, dur))}</strong>
-            {(() => {
-              const price = config.data?.durationFees?.[dur] ?? DURATION_FEES[dur];
-              return price ? <> ({dur} weeks — <strong>₹{price}</strong> incl. GST)</> : null;
-            })()}.
+            Your internship will run from <strong>{formatDate(start)}</strong> to <strong>{formatDate(addWeeks(start, dur))}</strong>.
           </p>
         )}
       </form>

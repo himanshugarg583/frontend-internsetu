@@ -67,9 +67,9 @@ export function TasksView() {
           <ul className="divide-y divide-slate-100">
             {visible.map((t) => (
               <li key={t.id} className="flex flex-col gap-3 p-4 sm:flex-row sm:items-start">
-                <span className={cn("flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-sm font-bold", t.status === "approved" ? "bg-blue-50 text-blue-600" : t.status === "locked" ? "bg-slate-100 text-slate-500" : t.status === "rejected" ? "bg-red-50 text-red-600" : "bg-amber-50 text-amber-600")}>{t.order + 1}</span>
+                <span className={cn("flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-sm font-bold", t.status === "approved" ? "bg-blue-50 text-blue-600" : t.status === "locked" ? "bg-slate-100 text-slate-500" : t.status === "rejected" ? "bg-red-50 text-red-600" : "bg-amber-50 text-amber-600")}>{t.order}</span>
                 <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-2"><h3 className="font-semibold text-slate-900">{t.order + 1}. {t.title}</h3>{t.isJoining && <Badge tone="blue">Joining Task</Badge>}</div>
+                  <div className="flex flex-wrap items-center gap-2"><h3 className="font-semibold text-slate-900">{t.order}. {t.title}</h3>{t.isJoining && <Badge tone="blue">Joining Task</Badge>}</div>
                   <p className="mt-0.5 text-sm text-slate-500">{t.description}</p>
                   <div className="mt-2 flex flex-wrap items-center gap-2 text-xs"><span className="text-slate-500">Required:</span>{t.requires.map((r) => <Badge key={r} tone="slate">{r === "github" ? "GitHub Repository URL" : "LinkedIn Post URL"}</Badge>)}</div>
                   {t.submission?.remarks && <p className={cn("mt-2 text-xs", t.status === "rejected" ? "text-red-600" : "text-slate-500")}>{t.submission.remarks}</p>}
