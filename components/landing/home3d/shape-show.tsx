@@ -5,7 +5,7 @@ import { useReducedMotion } from "motion/react";
 import { Scene } from "./scene";
 
 /** One 3D object that keeps turning into the next shape. Drag to spin it, click to skip ahead. */
-export function ShapeShow({ shapes, className = "" }: { shapes: string[]; className?: string }) {
+export function ShapeShow({ shapes, plane, className = "" }: { shapes: string[]; plane?: boolean; className?: string }) {
   const [step, setStep] = useState(0);
   const down = useRef({ x: 0, y: 0 });
   const reduced = useReducedMotion();
@@ -21,7 +21,7 @@ export function ShapeShow({ shapes, className = "" }: { shapes: string[]; classN
       onPointerDown={(e) => { down.current = { x: e.clientX, y: e.clientY }; }}
       onClick={(e) => { if (!reduced && Math.hypot(e.clientX - down.current.x, e.clientY - down.current.y) < 6) setStep((s) => s + 1); }}
     >
-      <Scene name="domain" slug={shapes[step % shapes.length]} className="absolute inset-0" />
+      <Scene name="domain" slug={shapes[step % shapes.length]} plane={plane} className="absolute inset-0" />
     </div>
   );
 }

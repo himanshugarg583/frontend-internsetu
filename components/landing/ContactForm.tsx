@@ -1,12 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { AlertCircle, CheckCircle2, Loader2, Send } from "lucide-react";
 import { publicApi } from "@/lib/api/endpoints";
 import { errorMessage } from "@/lib/api/client";
+import { letter, letterSent } from "./home3d/letter-state";
 import type { ApiEnquiryType } from "@/lib/api/types";
 
 const typeMap = {
@@ -43,7 +44,13 @@ export function ContactForm() {
     resolver: zodResolver(schema),
     defaultValues: { name: "", email: "", subject: "", type: "" as FormValues["type"], message: "", consent: false as unknown as true, website: "" },
   });
-  const len = (useWatch({ control, name: "message" }) ?? "").length;
+  const [name, email, subject, type, message] = useWatch({ control, name: ["name", "email", "subject", "type", "message"] });
+  const len = (message ?? "").length;
+
+  // The 3D letter next to the form is written along with it. It only learns how much is filled in, not what.
+  useEffect(() => {
+    letter.lines = [name, email, subject, type].map((v) => Math.min(1, (v ?? "").length / 12)).concat(Math.min(1, len / 40), Math.min(1, Math.max(0, len - 40) / 60), Math.min(1, Math.max(0, len - 100) / 80));
+  }, [name, email, subject, type, len]);
 
   const onSubmit = async (values: FormValues) => {
     setServerError(null);
@@ -58,9 +65,10 @@ export function ContactForm() {
         ...(values.website ? { website: values.website } : {}),
       });
       setDone(res.id);
+      letterSent();
       reset();
     } catch (e) {
-      setServerError(errorMessage(e, "We couldn't send your message. Please try again or email support@infovence.in."));
+      setServerError(errorMessage(e, "We couldn't send your message. Please try again or email support@infovance.in."));
     }
   };
 

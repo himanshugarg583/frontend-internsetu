@@ -127,7 +127,8 @@ html {
 .layers3d [role="group"] > :nth-child(4) { transform: translateZ(calc(34px + var(--away, 0) * 150px)); }
 
 /* The page is painted as one day: each .sky3d continues the colours of the one above it. */
-.home3d {
+.home3d,
+.page3d {
   position: relative;
   isolation: isolate;
 }
@@ -148,7 +149,9 @@ html {
   height: clamp(12rem, 34vh, 20rem);
   background: linear-gradient(#e6defd, #c3b1f3 28%, #7a62cf 58%, #372f85 82%, #1d1b52);
 }
-.sky3d-night::after {
+.sky3d-daybreak { background: linear-gradient(#141347, #4a3d99 22%, #a98ae0 48%, #f3c9d6 74%, #fff1e3); }
+.sky3d-night::after,
+.road3d-stage::before {
   content: "";
   position: absolute;
   inset: 0;
@@ -236,9 +239,23 @@ html {
   box-shadow: 0 1px 0 #dbe3f4, 0 2px 0 #cfd9ef, 0 8px 14px -8px rgb(30 27 75 / 0.25);
 }
 
+.line3d {
+  position: absolute;
+  z-index: 4;
+  border-radius: 9px;
+  background: linear-gradient(135deg, #6a3df0, #2f6df2 50%, #12b8ea);
+  box-shadow: 0 0 12px rgb(79 70 229 / 0.55);
+  pointer-events: none;
+}
+/* The plain line stays as a faint track; the coloured one grows over it. */
+.rolling3d[data-live] :is(ol, li) > span[aria-hidden] { opacity: 0.25; }
+.rolling3d[data-live] li:not([data-reached]) > span.rounded-full { filter: saturate(0.4) brightness(1.08); }
+.rolling3d li > span.rounded-full { transition: box-shadow 0.3s, filter 0.3s, scale 0.3s; }
+.rolling3d li[data-near] > span.rounded-full { scale: 1.16; }
+.rolling3d li > div { transition: translate 0.3s, box-shadow 0.3s; }
+.rolling3d li[data-near] > div { translate: 0 -5px; }
 .rolling3d li { --in: 1; }
 .rolling3d li[data-reached] > span.rounded-full { box-shadow: 0 0 0 4px #fff, 0 0 0 7px rgb(99 102 241 / 0.35), 0 8px 18px -4px rgb(79 70 229 / 0.6); }
-.rolling3d li > span.rounded-full { transition: box-shadow 0.3s; }
 .rolling3d li > div {
   transform: perspective(900px) translateY(calc((1 - var(--in)) * 26px)) rotateX(calc((1 - var(--in)) * -42deg));
   transform-origin: 50% 0;
@@ -247,6 +264,53 @@ html {
   transform: perspective(900px) rotateY(calc((1 - var(--in)) * 58deg));
   transform-origin: 0 50%;
   box-shadow: 0 2px 0 #dbe3f4, 0 4px 0 #cfd9ef, 0 6px 0 #c3cfea, 0 20px 30px -14px rgb(30 27 75 / 0.2);
+}
+
+/* About page: the ride along the road. Pinned while scrolling; a plain list with reduced motion. */
+.road3d { background: linear-gradient(#1d1b52, #0d1033 45%, #141347); }
+.road3d-stage {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  padding-block: 4rem;
+}
+.road3d-stage::before { z-index: -1; }
+.road3d-canvas { height: 20rem; }
+.road3d-text { gap: 2rem; }
+.road3d-panel ol { display: grid; gap: 1.5rem; }
+.road3d-panel li { display: flex; gap: 1rem; }
+.road3d-dots { display: none; }
+@media (prefers-reduced-motion: no-preference) and (min-height: 480px) {
+  .road3d { height: 480vh; }
+  .road3d-stage {
+    position: sticky;
+    top: 4rem;
+    height: calc(100vh - 4rem);
+    height: calc(100svh - 4rem);
+    padding-block: clamp(1.25rem, 5vh, 3.5rem);
+  }
+  .road3d-canvas { position: absolute; inset: 0; height: auto; }
+  .road3d-text { position: relative; flex: 1; justify-content: space-between; }
+  .road3d-panel {
+    max-width: 26rem;
+    padding: 1.25rem;
+    border: 1px solid rgb(165 180 252 / 0.25);
+    border-radius: 1.25rem;
+    background: rgb(15 17 56 / 0.82);
+    box-shadow: 0 2px 0 #2b2f78, 0 4px 0 #23276a, 0 6px 0 #1b1e59, 0 26px 40px -14px rgb(0 0 0 / 0.6);
+  }
+  .road3d-panel li {
+    grid-area: 1 / 1;
+    opacity: 0;
+    transform: perspective(700px) translateY(18px) rotateX(-50deg);
+    transition: opacity 0.35s, transform 0.45s;
+  }
+  .road3d-panel li[data-active="true"] { opacity: 1; transform: none; }
+  .road3d-dots { display: flex; gap: 0.25rem; margin-top: 1rem; }
+  .road3d-dots button { flex: 1; height: 24px; cursor: pointer; background: linear-gradient(#4a5096, #4a5096) center / 100% 5px no-repeat; }
+  .road3d-dots button[data-done="true"] { background-image: linear-gradient(90deg, #7c5cff, #22c3ee); }
+  .road3d-dots button:focus-visible { outline: 2px solid #67e8f9; }
 }
 
 /* Login, sign-up and certificate check. Forms rise once and then stay flat, so typing is never disturbed. */

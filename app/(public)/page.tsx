@@ -1,4 +1,3 @@
-import type { CSSProperties, ReactNode } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight, Award, ClipboardCheck, Compass, FileText, FolderOpen, Layers, LineChart, MessageSquareText, Send, UserPlus, Wrench } from "lucide-react";
@@ -10,6 +9,7 @@ import { SectionHeading } from "@/components/landing/SectionHeading";
 import { Testimonials } from "@/components/landing/Testimonials";
 import { FAQAccordion } from "@/components/landing/FAQAccordion";
 import { CTASection } from "@/components/landing/CTASection";
+import { Sky } from "@/components/landing/home3d/blocks-3d";
 import { Companion } from "@/components/landing/home3d/companion";
 import { LiveDashboard } from "@/components/landing/home3d/live-dashboard";
 import { CertificatePreview } from "@/components/landing/home3d/certificate-preview";
@@ -44,11 +44,6 @@ const benefits = [
   { icon: MessageSquareText, title: "Clear Feedback", text: "See review status and administrator remarks." },
   { icon: LineChart, title: "Visible Progress", text: "Understand how far along your internship is." },
 ];
-
-/** One stretch of the day behind the page: it runs from sunrise at the hero to night at the last banner. */
-function Sky({ from, to, seam = true, className = "", children }: { from: string; to: string; /** The travelling ball crosses the page at its top edge. */ seam?: boolean; className?: string; children: ReactNode }) {
-  return <div data-seam={seam ? "" : undefined} className={`sky3d ${className}`} style={{ "--from": from, "--to": to } as CSSProperties}>{children}</div>;
-}
 
 export default function HomePage() {
   const popular = landingDomains.filter((d) => d.popular).slice(0, 8);

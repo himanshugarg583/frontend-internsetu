@@ -9,6 +9,7 @@ import { look } from "./look";
 import { SoftShadow } from "./soft-shadow";
 import { SceneCanvas, type SceneProps } from "./scene-canvas";
 import { stepSpin, type Spin } from "./spin";
+import { PaperPlane } from "./paper-plane";
 
 const UP = new THREE.Vector3(0, 1, 0);
 const DURATION = 1.05;
@@ -110,13 +111,14 @@ function Morph({ slug, spin, still }: { slug: string; spin: RefObject<Spin>; sti
   );
 }
 
-export default function DomainScene({ still, inView, slug, spin }: SceneProps & { slug: string; spin: RefObject<Spin> }) {
+export default function DomainScene({ still, inView, slug, spin, plane = false }: SceneProps & { slug: string; spin: RefObject<Spin>; /** Let a paper plane circle the object. */ plane?: boolean }) {
   return (
     <SceneCanvas still={still} inView={inView} camera={{ position: [0, 0, 9.2], fov: 30 }}>
       <Studio />
       <directionalLight position={[4, 6, 6]} intensity={1.5} />
       <pointLight position={[-4, -2, 3]} intensity={12} color="#7c5cff" />
       <Morph slug={slug} spin={spin} still={still} />
+      {plane && <PaperPlane still={still} />}
       <SoftShadow y={-1.98} width={4.2} depth={1.5} opacity={0.34} />
     </SceneCanvas>
   );

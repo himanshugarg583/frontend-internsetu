@@ -17,7 +17,7 @@ const f = {
   certificate: { q: "When can I access my certificate?", a: "Certificates unlock only after you meet the program's completion requirements — for example a minimum share of approved tasks, the internship end date, and any applicable payment. Eligibility is not automatic." },
   dashboard: { q: "How do I access my student dashboard?", a: "Log in with your registered email and password. Students are taken to the student dashboard and administrators to the admin dashboard." },
   jobs: { q: "Does Infovance Technology guarantee a job?", a: "No. Infovance Technology helps you practise skills and organise your internship work; it does not guarantee jobs or placements." },
-  contact: { q: "How do I get help?", a: "Use the contact form on the Contact page email support@infovence.in, or call +91 86965 63594." },
+  contact: { q: "How do I get help?", a: "Use the contact form on the Contact page email support@infovance.in, or call +91 86965 63594." },
 } satisfies Record<string, Faq>;
 
 export const faqs = {
