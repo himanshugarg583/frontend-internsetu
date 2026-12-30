@@ -5,12 +5,13 @@ import { Hero } from "@/components/landing/Hero";
 import { StatsSection } from "@/components/landing/StatsSection";
 import { Section } from "@/components/landing/Section";
 import { FeatureCard, toneCycle } from "@/components/landing/FeatureCard";
-import { DomainCard } from "@/components/landing/DomainCard";
 import { MockDashboard } from "@/components/landing/MockDashboard";
 import { SectionHeading } from "@/components/landing/SectionHeading";
 import { Testimonials } from "@/components/landing/Testimonials";
 import { FAQAccordion } from "@/components/landing/FAQAccordion";
 import { CTASection } from "@/components/landing/CTASection";
+import { CertificatePreview } from "@/components/landing/home3d/certificate-preview";
+import { DomainShowcase3D } from "@/components/landing/home3d/domain-showcase-3d";
 import { Journey3D } from "@/components/landing/home3d/journey-3d";
 import { Tilt, Unfold } from "@/components/landing/home3d/motion-3d";
 import { Scene } from "@/components/landing/home3d/scene";
@@ -59,12 +60,14 @@ export default function HomePage() {
         action={<Link href="/how-it-works" className="btn-secondary btn-lg">See the Full Journey <ArrowRight className="h-4 w-4" aria-hidden /></Link>}
       />
 
+      <CertificatePreview />
+
       <Section>
         <div className="flex flex-col items-start justify-between gap-6 md:flex-row md:items-end">
           <SectionHeading eyebrow="Popular domains" title="Explore internship domains" center={false}>Pick a track and practise skills through hands-on tasks.</SectionHeading>
           <Link href="/explore-internships" className="btn-primary shrink-0">View All Domains <ArrowRight className="h-4 w-4" aria-hidden /></Link>
         </div>
-        <Unfold rotateX={48} z={-260} origin="50% 0%"><ul className="mt-12 grid gap-5 transform-3d sm:grid-cols-2 lg:grid-cols-4">{popular.map((d) => <li key={d.slug}><Tilt><DomainCard domain={d} /></Tilt></li>)}</ul></Unfold>
+        <DomainShowcase3D domains={popular} />
       </Section>
 
       <Section muted>

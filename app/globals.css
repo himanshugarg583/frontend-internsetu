@@ -124,6 +124,13 @@ html {
 .layers3d [role="group"] > :nth-child(3) { transform: translateZ(calc(20px + var(--away, 0) * 110px)); }
 .layers3d [role="group"] > :nth-child(4) { transform: translateZ(calc(34px + var(--away, 0) * 150px)); }
 
+.domain-stage {
+  background: radial-gradient(circle at 50% 42%, #fff 0%, #eef2ff 55%, #dfe7ff 100%);
+  box-shadow: 0 2px 0 #dbe3f4, 0 4px 0 #cfd9ef, 0 22px 36px -16px rgb(30 27 75 / 0.28);
+}
+.domain-pick article { transition: border-color 0.3s, box-shadow 0.3s; }
+.domain-pick[data-active="true"] article { border-color: #6366f1; }
+
 .journey3d-step {
   transition: background-color 0.35s, box-shadow 0.35s, transform 0.35s;
 }

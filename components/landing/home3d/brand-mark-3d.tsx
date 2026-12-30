@@ -1,9 +1,10 @@
 "use client";
 
-import { useMemo, useRef } from "react";
+import { useMemo, useRef, type RefObject } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
+import type { Spin } from "./spin";
 
 /** The logo is six rounded strokes; coordinates are read off public/brand/symbol.png. */
 const at = (x: number, y: number) => new THREE.Vector3((x - 138) / 60, (134 - y) / 60, 0);
@@ -19,6 +20,16 @@ const strokes: [THREE.Vector3, THREE.Vector3][] = [
 ];
 /** Where each piece flies in from (the last one is the dot): deep in the background, so nothing is cut off at the canvas edge. */
 const origins = [[-3, -2, -16], [-2, 1.5, -22], [3, -2, -18], [2.5, 1, -24], [3.5, 0.5, -20], [-1, 1.2, -28]].map((p) => new THREE.Vector3(...p));
+
+/** Which way each piece is thrown when the logo is clicked. */
+const throws = [[-0.45, 0.15, -0.6], [-0.3, 0.6, -1.4], [0.5, -0.35, 0.4], [0.35, 0.3, 0.3], [0.8, -0.5, -0.4], [-0.9, 0.2, 0.4]].map((p) => new THREE.Vector3(...p));
+const BURST = 2.3;
+/** Out fast, hang for a moment, then back together one piece after another. */
+function burstAt(time: number, i: number) {
+  if (time < 0.35) return 1 - Math.pow(1 - time / 0.35, 3);
+  const p = THREE.MathUtils.clamp((time - 0.7 - i * 0.07) / 1.15, 0, 1);
+  return Math.pow(1 - p, 4);
+}
 
 const stops = ["#5b2be8", "#2f6df2", "#12b8ea"].map((c) => new THREE.Color(c));
 /** Brand gradient, violet (0) to cyan (1). */
@@ -53,17 +64,33 @@ function buildPieces() {
   return pieces;
 }
 
-export const Glossy = (props: { color?: THREE.ColorRepresentation; vertexColors?: boolean }) => (
+export const Glossy = (props: { color?: THREE.ColorRepresentation; vertexColors?: boolean; onBeforeCompile?: THREE.Material["onBeforeCompile"] }) => (
   <meshPhysicalMaterial roughness={0.24} metalness={0.05} clearcoat={1} clearcoatRoughness={0.12} envMapIntensity={0.42} {...props} />
 );
 
-/** The logo in 3D. With `assemble`, its pieces fly in and lock together. */
-export function BrandMark3D({ assemble = false, dot = true }: { assemble?: boolean; dot?: boolean }) {
+/** The logo in 3D. With `assemble`, its pieces fly in and lock together. With `spin`, each click bursts it apart. */
+export function BrandMark3D({ assemble = false, dot = true, spin }: { assemble?: boolean; dot?: boolean; spin?: RefObject<Spin> }) {
   const pieces = useMemo(() => buildPieces(), []);
   const group = useRef<THREE.Group>(null);
   const time = useRef(0);
+  const burst = useRef({ time: BURST, taps: 0 });
   useFrame((_, delta) => {
-    if (!assemble || !group.current || time.current > 3) return;
+    if (!assemble || !group.current) return;
+    const b = burst.current;
+    if (spin && spin.current.taps !== b.taps) {
+      b.taps = spin.current.taps;
+      if (b.time >= BURST && time.current > 3) b.time = 0;
+    }
+    if (time.current > 3) {
+      if (b.time >= BURST) return;
+      b.time = Math.min(BURST, b.time + Math.min(delta, 0.05));
+      group.current.children.forEach((m, i) => {
+        const away = b.time >= BURST ? 0 : burstAt(b.time, i);
+        m.position.copy(pieces[i].center).addScaledVector(throws[i], away);
+        m.rotation.set(away * 2.2, away * 3, away * 1.4);
+      });
+      return;
+    }
     time.current += Math.min(delta, 0.05);
     group.current.children.forEach((m, i) => {
       const p = THREE.MathUtils.clamp((time.current - 0.12 * i) / 1.5, 0, 1);
