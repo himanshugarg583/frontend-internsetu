@@ -1,9 +1,10 @@
-import { api, apiDownload } from "./client";
+import { api, apiDownload, buildUrl } from "./client";
 import type {
   ApiActivity,
   ApiAdminEnrollmentDetail,
   ApiAdminEnrollmentRow,
   ApiAdminUserDetail,
+  ApiAdminUserLogin,
   ApiAdminUserRow,
   ApiCertificate,
   ApiDomain,
@@ -13,6 +14,7 @@ import type {
   ApiEnquiry,
   ApiEnquiryStatus,
   ApiEnquiryType,
+  ApiMyLogin,
   ApiPayment,
   ApiPaymentOrder,
   ApiPaymentReport,
@@ -26,6 +28,9 @@ import type {
   ApiTask,
   ApiUser,
   ApiVerifyResult,
+  ApiVisitor,
+  ApiVisitorDetail,
+  ApiVisitorStats,
   LoginResponse,
   Paged,
 } from "./types";
@@ -51,6 +56,7 @@ export const authApi = {
 export const studentApi = {
   updateMe: (body: Partial<{ name: string; phone: string; college: string; course: string; academicYear: string; dob: string | null; gender: string | null; city: string | null }>) =>
     api<ApiUser>("/me", { method: "PATCH", body }),
+  myLogins: () => api<ApiMyLogin[]>("/me/logins"),
   config: () => api<ApiPublicConfig>("/config", { auth: false }),
   domains: (q: Q = {}) => api<Paged<ApiDomain>>("/domains", { query: { limit: 100, ...q }, auth: false }),
   enroll: (domainId: string, durationWeeks: number, startDate: string) =>
@@ -79,6 +85,16 @@ export const publicApi = {
   contact: (body: { name: string; email: string; subject: string; type: ApiEnquiryType; message: string; consent: true; website?: string }) =>
     api<{ id: string; createdAt: string }>("/contact", { method: "POST", body, auth: false }),
   verifyCertificate: (id: string) => api<ApiVerifyResult>(`/certificates/verify/${encodeURIComponent(id.trim())}`, { auth: false }),
+};
+
+/** Fire-and-forget: tracking must never affect the page. text/plain avoids a CORS preflight; keepalive lets it finish on unload. */
+const track = (path: string, body: object) => {
+  void fetch(buildUrl(path), { method: "POST", body: JSON.stringify(body), headers: { "Content-Type": "text/plain" }, credentials: "omit", keepalive: true }).catch(() => {});
+};
+
+export const visitorApi = {
+  pageView: (path: string, newVisit: boolean) => track("/visitors/page-view", { path, newVisit }),
+  duration: (path: string, seconds: number) => track("/visitors/duration", { path, seconds }),
 };
 
 export const adminApi = {
@@ -134,6 +150,10 @@ export const adminApi = {
   enquiries: (q: Q) => api<Paged<ApiEnquiry>>("/admin/enquiries", { query: q }),
   updateEnquiry: (id: string, body: { status?: ApiEnquiryStatus; adminNote?: string | null }) =>
     api<ApiEnquiry>(`/admin/enquiries/${id}`, { method: "PATCH", body }),
+  userLogins: (q: Q) => api<Paged<ApiAdminUserLogin>>("/admin/user-logins", { query: q }),
+  visitors: (q: Q) => api<Paged<ApiVisitor>>("/admin/visitors", { query: q }),
+  visitor: (id: string) => api<ApiVisitorDetail>(`/admin/visitors/${id}`),
+  visitorStats: () => api<ApiVisitorStats>("/admin/visitors/stats"),
   settings: () => api<ApiSettings>("/admin/settings"),
   updateSettings: (body: Partial<{ platformName: string; supportEmail: string | null; supportPhone: string | null; notifications: Partial<ApiSettings["notifications"]> }>) =>
     api<ApiSettings>("/admin/settings", { method: "PATCH", body }),

@@ -6,6 +6,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { BadgeCheck, Camera, LogOut, ShieldCheck } from "lucide-react";
 import { Avatar } from "@/components/layout/header";
+import { LoginDevicesCard } from "@/components/profile/login-devices-card";
 import { Badge, Button, Card, CardTitle, Field, Input, PageHeader, Select, Tabs } from "@/components/ui";
 import { useToast } from "@/components/ui/toast";
 import { useProfile } from "@/hooks/use-profile";
@@ -65,6 +66,7 @@ export function ProfileView() {
           </Card>
         </div>
       </div>
+      <LoginDevicesCard />
     </div>
   );
 }

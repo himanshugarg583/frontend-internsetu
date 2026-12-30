@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Award, BarChart3, Bell, Briefcase, CreditCard, Inbox, Layers, LayoutDashboard, ListChecks, LogOut, Menu, MessageSquare, Search, Settings, ShieldCheck, Users, X } from "lucide-react";
+import { Award, BarChart3, Bell, Briefcase, CreditCard, Globe, Inbox, Layers, LayoutDashboard, ListChecks, LogOut, Menu, MessageSquare, Search, Settings, ShieldCheck, Users, X } from "lucide-react";
 import { Spinner } from "@/components/ui";
 import { BrandMark } from "@/components/brand-mark";
 import { useToast } from "@/components/ui/toast";
@@ -16,7 +16,7 @@ import { useAuth } from "@/store/auth-store";
 import { cn, timeAgo } from "@/lib/utils";
 import type { User } from "@/types";
 
-const icons = { LayoutDashboard, Users, Layers, ListChecks, Briefcase, Inbox, CreditCard, Award, MessageSquare, BarChart3, Settings };
+const icons = { LayoutDashboard, Users, Layers, ListChecks, Briefcase, Inbox, CreditCard, Award, MessageSquare, Globe, BarChart3, Settings };
 
 const isActive = (pathname: string, href: string) => (href === "/admin" ? pathname === "/admin" : pathname.startsWith(href));
 

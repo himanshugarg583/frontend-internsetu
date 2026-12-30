@@ -16,6 +16,7 @@ export const adminNavItems = [
   { href: "/admin/payments", label: "Payments", icon: "CreditCard" },
   { href: "/admin/certificates", label: "Certificates", icon: "Award" },
   { href: "/admin/enquiries", label: "Enquiries", icon: "MessageSquare" },
+  { href: "/admin/visitors", label: "Visitors", icon: "Globe" },
   { href: "/admin/reports", label: "Reports", icon: "BarChart3" },
   { href: "/admin/settings", label: "Settings", icon: "Settings" },
 ] as const;

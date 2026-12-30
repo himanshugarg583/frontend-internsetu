@@ -7,7 +7,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { AlertTriangle, Search, SearchX, Star } from "lucide-react";
 import { Badge, Button, Card, EmptyState, Field, Input, Modal, Select, Spinner } from "@/components/ui";
 import { useToast } from "@/components/ui/toast";
-import { useConfig, useInternship, qk } from "@/hooks/use-internship";
+import { useInternship, qk } from "@/hooks/use-internship";
 import { errorMessage } from "@/lib/api/client";
 import { studentApi } from "@/lib/api/endpoints";
 import { mapDomain } from "@/lib/api/mappers";
@@ -22,15 +22,15 @@ const addWeeks = (isoDate: string, weeks: number) => {
   return d.toISOString().slice(0, 10);
 };
 const todayIst = () => new Date(Date.now() + 5.5 * 3600_000).toISOString().slice(0, 10);
+const ENROLLMENT_DURATIONS = [4];
 
 export function DomainExplorer() {
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState<DomainCategory | "all">("all");
   const [selected, setSelected] = useState<Domain | null>(null);
   const { internship, domain: enrolledDomain } = useInternship();
-  const config = useConfig();
   const list = useQuery(qk.domains, () => studentApi.domains());
-  const domains = useMemo(() => (list.data?.items ?? []).map((d) => mapDomain(d, config.data?.allowedDurationsWeeks ?? [])), [list.data, config.data]);
+  const domains = useMemo(() => (list.data?.items ?? []).map((d) => mapDomain(d, ENROLLMENT_DURATIONS)), [list.data]);
   const domainCategories = useMemo(() => [...new Set(domains.map((d) => d.category))].sort(), [domains]);
 
   const filtered = useMemo(
@@ -83,7 +83,7 @@ export function DomainExplorer() {
                 </div>
                 <p className="mt-1 text-xs text-slate-400">{d.category}</p>
                 <p className="mt-2 flex-1 text-sm text-slate-600">{d.description}</p>
-                <p className="mt-3 text-xs text-slate-500">Durations: {d.durations.join(", ")} weeks</p>
+                <p className="mt-3 text-xs text-slate-500">Duration: 4 weeks</p>
                 <Button className="mt-4" variant={isMine ? "secondary" : internship ? "outline" : "primary"} disabled={Boolean(internship)} onClick={() => setSelected(d)}>
                   {isMine ? "Currently Enrolled" : internship ? "One internship at a time" : "Enroll"}
                 </Button>
@@ -92,7 +92,7 @@ export function DomainExplorer() {
           })}
         </div>
       )}
-      <EnrollModal domain={selected} durations={config.data?.allowedDurationsWeeks ?? []} onClose={() => setSelected(null)} />
+      <EnrollModal domain={selected} durations={ENROLLMENT_DURATIONS} onClose={() => setSelected(null)} />
     </div>
   );
 }

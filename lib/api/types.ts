@@ -341,3 +341,60 @@ export interface ApiEnquiry {
   createdAt: string;
   updatedAt: string;
 }
+
+export interface ApiVisitor {
+  id: string;
+  ipAddress: string;
+  city: string | null;
+  state: string | null;
+  country: string | null;
+  zipCode: string | null;
+  latitude: number | null;
+  longitude: number | null;
+  userAgent: string | null;
+  lastPage: string;
+  visitCount: number;
+  pageViews: number;
+  totalDurationSeconds: number;
+  firstVisitAt: string;
+  lastVisitAt: string;
+}
+export interface ApiUserLogin {
+  id: string;
+  device: string;
+  deviceType: "Mobile" | "Tablet" | "Desktop" | "Unknown";
+  ipAddress: string;
+  city: string | null;
+  state: string | null;
+  country: string | null;
+  zipCode: string | null;
+  loginCount: number;
+  lastLoginAt: string;
+  lastActiveAt: string;
+}
+export interface ApiMyLogin extends ApiUserLogin {
+  /** The device this request came from. */
+  current: boolean;
+}
+export interface ApiAdminUserLogin extends ApiUserLogin {
+  active: boolean;
+  user: { id: string; name: string; email: string; status: "ACTIVE" | "BLOCKED" };
+}
+export interface ApiVisitorPage {
+  id: string;
+  path: string;
+  views: number;
+  totalDurationSeconds: number;
+  firstViewedAt: string;
+  lastViewedAt: string;
+}
+export interface ApiVisitorDetail extends ApiVisitor {
+  pages: ApiVisitorPage[];
+}
+export interface ApiVisitorStats {
+  totalVisitors: number;
+  activeLast24h: number;
+  pageViews: number;
+  avgVisitSeconds: number;
+  topPages: { path: string; visitors: number; views: number; totalDurationSeconds: number }[];
+}
