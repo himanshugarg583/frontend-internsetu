@@ -1,7 +1,7 @@
 "use client";
 
-import { useRef, type PointerEvent, type ReactNode } from "react";
-import { motion, useReducedMotion, useScroll, useSpring, useTransform, type MotionStyle } from "motion/react";
+import { useEffect, useRef, type PointerEvent, type ReactNode } from "react";
+import { motion, useMotionValue, useReducedMotion, useScroll, useSpring, useTransform, type MotionStyle } from "motion/react";
 
 /** Swings its content from a 3D pose to flat as it scrolls into view. With reduced motion, CSS keeps it flat. */
 export function Unfold({ children, rotateX = 0, rotateY = 0, y = 0, z = 0, origin = "50% 100%", className = "" }: {
@@ -11,7 +11,16 @@ export function Unfold({ children, rotateX = 0, rotateY = 0, y = 0, z = 0, origi
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start end", "start 0.55"] });
   const p = useSpring(scrollYProgress, { stiffness: 110, damping: 24 });
   const away = useTransform(p, (v) => 1 - v);
-  const rx = useTransform(away, (v) => v * rotateX);
+  // A tall block (a long list on a phone) may only tip a little, or its far end would swing past the viewer.
+  const limit = useMotionValue(90);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => limit.set((Math.asin(Math.min(1, 560 / Math.max(1, el.offsetHeight))) * 180) / Math.PI));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [limit]);
+  const rx = useTransform(() => away.get() * Math.max(-limit.get(), Math.min(limit.get(), rotateX)));
   const ry = useTransform(away, (v) => v * rotateY);
   const ty = useTransform(away, (v) => v * y);
   const tz = useTransform(away, (v) => v * z);

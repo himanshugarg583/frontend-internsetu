@@ -2,9 +2,11 @@ import type { Metadata } from "next";
 import { Award, CheckCircle2, ClipboardCheck, Clock, CreditCard, FileSignature, FileText, Flag, Layers, LayoutDashboard, MessageSquareText, Rocket, Send, User, UserPlus, XCircle, Briefcase, ListChecks, CalendarCheck } from "lucide-react";
 import { PageHero } from "@/components/landing/PageHero";
 import { Section } from "@/components/landing/Section";
+import { Cta3D, Faq3D, Page3D, Pop } from "@/components/landing/home3d/blocks-3d";
+import { Tilt, Unfold } from "@/components/landing/home3d/motion-3d";
+import { RollingLine } from "@/components/landing/home3d/rolling-line";
+import { Scene } from "@/components/landing/home3d/scene";
 import { StepTimeline } from "@/components/landing/StepTimeline";
-import { FAQAccordion } from "@/components/landing/FAQAccordion";
-import { CTASection } from "@/components/landing/CTASection";
 import { DashboardDemo } from "@/components/landing/DashboardDemo";
 import { faqs } from "@/data/faqs";
 import { siteConfig } from "@/data/site";
@@ -50,32 +52,32 @@ const eligibility = [
 
 export default function HowItWorksPage() {
   return (
-    <>
-      <PageHero eyebrow="How it works" title="Your Internship Journey, Step by Step" description="Understand what happens from creating your account to completing your internship requirements." />
+    <Page3D sky="noon">
+      <PageHero aside={<Scene name="orbit" className="h-64 sm:h-80 lg:h-[26rem]" />} eyebrow="How it works" title="Your Internship Journey, Step by Step" description="Understand what happens from creating your account to completing your internship requirements." />
 
       <Section eyebrow="Complete journey" title="Ten steps from sign-up to certificate">
-        <StepTimeline steps={steps} vertical />
+        <RollingLine><StepTimeline steps={steps} vertical /></RollingLine>
       </Section>
 
       <Section muted eyebrow="Dashboard walkthrough" title="Your student dashboard, explained" intro="Click any tab in the sidebar to explore each area of the dashboard — using demo data.">
-        <DashboardDemo />
-        <ul className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <Unfold rotateX={32} z={-120} origin="50% 0%"><DashboardDemo /></Unfold>
+        <Unfold rotateX={-40} y={40} className="mt-10"><ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {walkthrough.map(({ icon: I, title, text }) => (
-            <li key={title} className="flex gap-3 rounded-2xl border border-slate-200 bg-white p-4">
+            <li key={title} className="slab3d flex gap-3 rounded-2xl border border-slate-200 bg-white p-4">
               <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-indigo-50 text-indigo-700"><I className="h-4 w-4" aria-hidden /></span>
               <div><h3 className="text-sm font-bold text-slate-900">{title}</h3><p className="mt-0.5 text-xs text-slate-600">{text}</p></div>
             </li>
           ))}
-        </ul>
+        </ul></Unfold>
       </Section>
 
       <Section eyebrow="Task submissions" title="The task submission lifecycle">
         <div className="grid gap-5 md:grid-cols-3">
-          {lifecycle.map(({ icon: I, title, text, c }) => (
-            <article key={title} className="rounded-2xl border border-slate-200 bg-white p-6">
+          {lifecycle.map(({ icon: I, title, text, c }, i) => (
+            <Unfold key={title} className="h-full" rotateY={(1 - i) * 60} z={i === 1 ? -180 : 0} origin={["100% 50%", "50% 50%", "0% 50%"][i]}><Tilt><article className="h-full rounded-2xl border border-slate-200 bg-white p-6">
               <span className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm font-semibold ${c}`}><I className="h-4 w-4" aria-hidden />{title}</span>
               <p className="mt-4 text-sm leading-relaxed text-slate-600">{text}</p>
-            </article>
+            </article></Tilt></Unfold>
           ))}
         </div>
       </Section>
@@ -83,22 +85,22 @@ export default function HowItWorksPage() {
       <Section muted eyebrow="Certificates" title="Certificate eligibility" intro="Certificates are not issued automatically. All applicable conditions must be met first.">
         <div className="grid gap-5 md:grid-cols-3">
           {eligibility.map(({ icon: I, title, text }, i) => (
-            <article key={title} className="relative rounded-2xl border border-slate-200 bg-white p-6">
+            <Pop key={title} i={i}><article className="relative h-full rounded-2xl border border-slate-200 bg-white p-6">
               <span className="absolute right-5 top-5 text-4xl font-extrabold text-slate-100">0{i + 1}</span>
               <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-600 to-blue-500 text-white"><I className="h-5 w-5" aria-hidden /></span>
               <h3 className="mt-4 font-bold text-slate-900">{title}</h3>
               <p className="mt-1.5 text-sm text-slate-600">{text}</p>
-            </article>
+            </article></Pop>
           ))}
         </div>
         <p className="mx-auto mt-6 max-w-2xl text-center text-xs text-slate-500">Requirements follow the platform&apos;s configuration and may change. Your dashboard always shows your current eligibility status.</p>
       </Section>
 
       <Section eyebrow="FAQ" title="Questions about the process">
-        <div className="mx-auto max-w-3xl"><FAQAccordion items={faqs.howItWorks} /></div>
+        <div className="mx-auto max-w-3xl"><Faq3D items={faqs.howItWorks} /></div>
       </Section>
 
-      <CTASection title="Ready to Begin?" text="Create your account and take the first step in your internship journey." primary={{ label: "Start Your Journey", href: siteConfig.routes.signup }} secondary={{ label: "Already Registered? Login", href: siteConfig.routes.login }} />
-    </>
+      <Cta3D title="Ready to Begin?" text="Create your account and take the first step in your internship journey." primary={{ label: "Start Your Journey", href: siteConfig.routes.signup }} secondary={{ label: "Already Registered? Login", href: siteConfig.routes.login }} />
+    </Page3D>
   );
 }

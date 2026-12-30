@@ -4,6 +4,7 @@ import { useMemo, useRef, type RefObject } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
+import { look } from "./look";
 import type { Spin } from "./spin";
 
 /** The logo is six rounded strokes; coordinates are read off public/brand/symbol.png. */
@@ -127,14 +128,6 @@ export function Studio() {
   );
 }
 
-/** Pointer position over the window, -1..1 on both axes. */
-export const pointer = { x: 0, y: 0 };
-if (typeof window !== "undefined")
-  window.addEventListener("pointermove", (e) => {
-    pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
-    pointer.y = (e.clientY / window.innerHeight) * 2 - 1;
-  }, { passive: true });
-
 export interface Bit { p: [number, number, number]; s: number; t: number; ball?: boolean }
 
 /** Loose logo pieces (capsules and dots) drifting in space. */
@@ -149,7 +142,7 @@ export function FloatingBits({ bits, fitWidth = false }: { bits: Bit[]; /** Read
       const { p } = bits[i];
       // Nearer pieces shift more with the pointer, which reads as depth.
       const near = 0.1 + (p[2] + 4) * 0.05;
-      m.position.set(p[0] * spread - pointer.x * near, p[1] + Math.sin(time.current * 0.7 + i * 1.9) * 0.16 + pointer.y * near, p[2]);
+      m.position.set(p[0] * spread - look.x * near, p[1] + Math.sin(time.current * 0.7 + i * 1.9) * 0.16 + look.y * near, p[2]);
       m.rotation.set(time.current * 0.22 + i, 0, time.current * 0.16 + i * 2);
     });
   });

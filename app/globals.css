@@ -69,6 +69,8 @@ html {
 /* Stacked hard edges give flat cards a visible thickness. */
 .slab3d,
 .home3d .tilt3d > article,
+.page3d .tilt3d > article,
+.press3d,
 .wall3d figure {
   box-shadow: 0 2px 0 #dbe3f4, 0 4px 0 #cfd9ef, 0 6px 0 #c3cfea, 0 26px 40px -14px rgb(30 27 75 / 0.22);
 }
@@ -123,6 +125,139 @@ html {
 .layers3d [role="group"] > :nth-child(2) { transform: translateZ(calc(30px + var(--away, 0) * 70px)); }
 .layers3d [role="group"] > :nth-child(3) { transform: translateZ(calc(20px + var(--away, 0) * 110px)); }
 .layers3d [role="group"] > :nth-child(4) { transform: translateZ(calc(34px + var(--away, 0) * 150px)); }
+
+/* The page is painted as one day: each .sky3d continues the colours of the one above it. */
+.home3d {
+  position: relative;
+  isolation: isolate;
+}
+.sky3d { position: relative; }
+.sky3d::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -3;
+  background: linear-gradient(var(--from), var(--to));
+}
+.sky3d-dawn::before { background: linear-gradient(var(--from), #fbfcff 55%, var(--to)); }
+.sky3d > section { background: none; }
+/* Night falls in an empty strip, so no text ever sits on the half-dark part. */
+.sky3d-nightfall {
+  position: relative;
+  z-index: -3;
+  height: clamp(12rem, 34vh, 20rem);
+  background: linear-gradient(#e6defd, #c3b1f3 28%, #7a62cf 58%, #372f85 82%, #1d1b52);
+}
+.sky3d-night::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  background-image:
+    radial-gradient(1.5px 1.5px at 12% 18%, #fff, transparent),
+    radial-gradient(1px 1px at 31% 62%, #c7d2fe, transparent),
+    radial-gradient(2px 2px at 47% 31%, #a5f3fc, transparent),
+    radial-gradient(1px 1px at 64% 82%, #fff, transparent),
+    radial-gradient(1.5px 1.5px at 79% 12%, #ddd6fe, transparent),
+    radial-gradient(1px 1px at 92% 51%, #fff, transparent);
+  background-size: 340px 300px;
+}
+.sky3d-night h2 { color: #fff; }
+.sky3d-night p:has(+ h2) { color: #93c5fd; }
+
+/* The ball that travels down the page. The first dot is the ball, the others trail behind it. */
+.companion3d {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+.companion3d > span {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  will-change: transform;
+}
+.companion3d > :first-child { z-index: 1; }
+.companion3d > :first-child,
+.ball3d {
+  background: radial-gradient(circle at 34% 26%, #fff 0 5%, #a9bcff 15%, #5a78f6 42%, #5a48ea 76%, #4a35c9);
+  box-shadow: 0 16px 16px -8px rgb(30 27 75 / 0.32), 0 0 calc(var(--glow, 0) * 38px) calc(var(--glow, 0) * 10px) rgb(129 140 248 / 0.75);
+}
+.ball3d {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 5;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  pointer-events: none;
+}
+.companion3d > :not(:first-child) { background: #6d7ff5; opacity: 0.16; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .layers3d .status-chip { animation: chip-flip 0.5s ease-out; }
+  @keyframes chip-flip {
+    from { transform: perspective(300px) rotateX(-95deg); }
+    60% { transform: perspective(300px) rotateX(18deg) scale(1.12); }
+  }
+}
+
+/* ---------------- Inner pages 3D ---------------- */
+/* Each page has its own time of day behind the hero. */
+.page3d-dawn { --sky-a: #e3eeff; --sky-b: #fff1e6; }
+.page3d-noon { --sky-a: #d8ecff; --sky-b: #f4faff; }
+.page3d-gold { --sky-a: #fff3da; --sky-b: #fff9ee; }
+.page3d-dusk { --sky-a: #e9e4ff; --sky-b: #fdeef4; }
+.page3d-evening { --sky-a: #d9ddfb; --sky-b: #f1effe; }
+.page3d > section:first-child { background: linear-gradient(var(--sky-a), var(--sky-b)); }
+/* The flat grid becomes a floor that runs to the horizon. */
+.page3d > section:first-child > .landing-grid {
+  inset: 58% -50% 0;
+  background-image: linear-gradient(to right, rgb(99 102 241 / 0.2) 1.5px, transparent 1.5px),
+    linear-gradient(to bottom, rgb(99 102 241 / 0.2) 1.5px, transparent 1.5px);
+  background-size: 64px 64px;
+  mask-image: linear-gradient(transparent, black 70%);
+  transform: perspective(420px) rotateX(62deg);
+  transform-origin: 50% 0%;
+}
+.messy3d li:nth-child(odd) { transform: rotate(-1.6deg) translateX(6px); }
+.messy3d li:nth-child(even) { transform: rotate(1.3deg) translateX(-3px); }
+
+/* Links that sit on a raised block and sink when pressed. */
+.press3d { transition: transform 0.18s, box-shadow 0.18s, border-color 0.18s, color 0.18s; }
+.press3d:hover { transform: translateY(-3px); }
+.press3d:active {
+  transform: translateY(4px);
+  box-shadow: 0 1px 0 #dbe3f4, 0 2px 0 #cfd9ef, 0 8px 14px -8px rgb(30 27 75 / 0.25);
+}
+
+.rolling3d li { --in: 1; }
+.rolling3d li[data-reached] > span.rounded-full { box-shadow: 0 0 0 4px #fff, 0 0 0 7px rgb(99 102 241 / 0.35), 0 8px 18px -4px rgb(79 70 229 / 0.6); }
+.rolling3d li > span.rounded-full { transition: box-shadow 0.3s; }
+.rolling3d li > div {
+  transform: perspective(900px) translateY(calc((1 - var(--in)) * 26px)) rotateX(calc((1 - var(--in)) * -42deg));
+  transform-origin: 50% 0;
+}
+.rolling3d li > div.flex-1 {
+  transform: perspective(900px) rotateY(calc((1 - var(--in)) * 58deg));
+  transform-origin: 0 50%;
+  box-shadow: 0 2px 0 #dbe3f4, 0 4px 0 #cfd9ef, 0 6px 0 #c3cfea, 0 20px 30px -14px rgb(30 27 75 / 0.2);
+}
+
+/* Login, sign-up and certificate check. Forms rise once and then stay flat, so typing is never disturbed. */
+.auth3d { background: linear-gradient(160deg, #eaf1ff, #f8f6ff 55%, #fff3ea); }
+.auth3d > aside { background: linear-gradient(#0b0e2b, #1d1b52 60%, #37308a); }
+@media (prefers-reduced-motion: no-preference) {
+  .rise3d { animation: rise3d 0.9s cubic-bezier(0.2, 0.8, 0.2, 1); }
+  @keyframes rise3d {
+    from { opacity: 0; transform: perspective(1200px) translateY(50px) rotateX(-24deg); }
+  }
+}
 
 .domain-stage {
   background: radial-gradient(circle at 50% 42%, #fff 0%, #eef2ff 55%, #dfe7ff 100%);

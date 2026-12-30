@@ -58,7 +58,7 @@ function HeroVisual() {
   ];
   return (
     <div className="relative mx-auto w-full max-w-lg" aria-label="Illustrative dashboard preview" role="img">
-      <Scene name="hero" className="relative -mx-4 h-80 sm:-mx-12 sm:h-[27rem]" />
+      <div data-ball-start><Scene name="hero" className="relative -mx-4 h-80 sm:-mx-12 sm:h-[27rem]" /></div>
       <HeroCard3D>
       <div className="slab3d relative rounded-3xl border border-slate-200 bg-white p-5 sm:p-6">
         <div className="flex items-center justify-between">

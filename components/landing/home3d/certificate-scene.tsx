@@ -4,8 +4,10 @@ import { useEffect, useMemo, useRef, type RefObject } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
-import { BrandMark3D, Glossy, Studio, pointer } from "./brand-mark-3d";
+import { BrandMark3D, Glossy, Studio } from "./brand-mark-3d";
 import { CERTIFICATE_SIZE, drawCertificate } from "./certificate-art";
+import { look } from "./look";
+import { SoftShadow } from "./soft-shadow";
 import { SceneCanvas, type SceneProps } from "./scene-canvas";
 import { stepSpin, type Spin } from "./spin";
 
@@ -42,6 +44,7 @@ const redraw = (texture: THREE.CanvasTexture, name: string) =>
 
 function Certificate({ name, spin, still }: { name: string; spin: RefObject<Spin>; still: boolean }) {
   const root = useRef<THREE.Group>(null);
+  const shadow = useRef<THREE.Mesh>(null);
   const sheen = useRef<THREE.MeshBasicMaterial>(null);
   const time = useRef(0);
   const { invalidate, viewport } = useThree();
@@ -68,10 +71,11 @@ function Certificate({ name, spin, still }: { name: string; spin: RefObject<Spin
     time.current += d;
     const s = spin.current;
     stepSpin(s, d);
-    g.rotation.y = Math.sin(time.current * 0.6) * 0.2 + pointer.x * 0.16 + s.yaw;
-    g.rotation.x = -0.04 + pointer.y * 0.1 + s.pitch;
+    g.rotation.y = Math.sin(time.current * 0.6) * 0.2 + look.x * 0.16 + s.yaw;
+    g.rotation.x = -0.04 + look.y * 0.1 + s.pitch;
     g.position.y = Math.sin(time.current * 0.9) * 0.05;
     // Step back while side-on, so the near edge is not cut off by the canvas.
+    shadow.current?.scale.setX(0.25 + 0.75 * Math.abs(Math.cos(g.rotation.y)));
     g.position.z = -2 * Math.sin(g.rotation.y) ** 2;
     // Off the paper when seen from the side, across it when seen from the front.
     sheen.current?.map?.offset.set(-Math.sin(g.rotation.y) * 2.2 - 0.45, 0);
@@ -99,6 +103,7 @@ function Certificate({ name, spin, still }: { name: string; spin: RefObject<Spin
         </group>
         <group position={[0, 0, -0.07]} rotation={[0, Math.PI, 0]} scale={[0.62, 0.62, 0.2]}><BrandMark3D /></group>
       </group>
+      <SoftShadow ref={shadow} y={-HEIGHT / 2 - 0.22} width={WIDTH + 0.4} depth={0.8} opacity={0.32} />
     </group>
   );
 }

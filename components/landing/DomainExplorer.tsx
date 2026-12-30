@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { RotateCcw, Search, SearchX, SlidersHorizontal } from "lucide-react";
 import { allDurations, allSkills, domainCategories, landingDomains } from "@/data/domains";
 import { DomainCard } from "./DomainCard";
+import { Tilt, Unfold } from "./home3d/motion-3d";
 
 export function DomainExplorer() {
   const params = useSearchParams();
@@ -36,7 +37,7 @@ export function DomainExplorer() {
 
   return (
     <div id="domains" className="scroll-mt-24">
-      <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+      <div className="slab3d rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
         <div className="grid gap-3 md:grid-cols-[2fr_1fr_1fr]">
           <label className="relative block">
             <span className="sr-only">Search domains</span>
@@ -85,7 +86,7 @@ export function DomainExplorer() {
       </div>
 
       {results.length ? (
-        <ul className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">{results.map((d) => <li key={d.slug}><DomainCard domain={d} detailed /></li>)}</ul>
+        <Unfold rotateX={34} z={-160} origin="50% 0%" className="mt-9"><ul className="grid gap-5 transform-3d sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">{results.map((d) => <li key={d.slug}><Tilt max={7}><DomainCard domain={d} detailed /></Tilt></li>)}</ul></Unfold>
       ) : (
         <div className="mt-8 flex flex-col items-center rounded-2xl border border-dashed border-slate-300 bg-slate-50 px-6 py-16 text-center">
           <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-white text-slate-400 shadow-sm"><SearchX className="h-7 w-7" aria-hidden /></span>

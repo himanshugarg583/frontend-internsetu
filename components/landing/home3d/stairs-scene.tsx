@@ -4,8 +4,11 @@ import { useMemo, useRef, type RefObject } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
-import { BrandMark3D, DOT_POSITION, DOT_RADIUS, Glossy, Studio, brandColor, pointer } from "./brand-mark-3d";
+import { BrandMark3D, DOT_POSITION, DOT_RADIUS, Glossy, Studio, brandColor } from "./brand-mark-3d";
+import { companion } from "./companion-state";
+import { look } from "./look";
 import { SceneCanvas, type SceneProps } from "./scene-canvas";
+import { stepObjects } from "./step-objects";
 
 const COUNT = 6;
 const GAP = 1.62;
@@ -17,7 +20,7 @@ const stepHeight = (i: number) => 0.55 + i * 0.4;
 const markPosition = new THREE.Vector3(stepX(COUNT - 1), stepHeight(COUNT - 1) + 1.52 * MARK_SCALE, 0);
 /** The ball rests on each step in turn and finally becomes the dot of the logo. */
 const stops = [
-  ...Array.from({ length: COUNT }, (_, i) => new THREE.Vector3(stepX(i), stepHeight(i) + BALL, i === COUNT - 1 ? 0.75 : 0)),
+  ...Array.from({ length: COUNT }, (_, i) => new THREE.Vector3(stepX(i), stepHeight(i) + BALL, i === COUNT - 1 ? 0.75 : 0.62)),
   DOT_POSITION.clone().multiplyScalar(MARK_SCALE).add(markPosition),
 ];
 
@@ -46,6 +49,8 @@ function Stairs({ progress, still }: { progress: RefObject<number>; still: boole
   const root = useRef<THREE.Group>(null);
   const ball = useRef<THREE.Mesh>(null);
   const steps = useRef<THREE.Group>(null);
+  const objects = useRef<THREE.Group>(null);
+  const point = useRef(new THREE.Vector3());
   const smooth = useRef(still ? 1 : 0);
   const items = useMemo(() => Array.from({ length: COUNT }, (_, i) => ({
     geometry: new RoundedBoxGeometry(1.42, stepHeight(i), 1.9, 5, 0.13),
@@ -53,7 +58,7 @@ function Stairs({ progress, still }: { progress: RefObject<number>; still: boole
     label: numberTexture(i + 1),
   })), []);
 
-  useFrame(({ camera, size }, delta) => {
+  useFrame(({ camera, size, gl }, delta) => {
     const d = Math.min(delta, 0.05);
     if (!still) smooth.current = THREE.MathUtils.damp(smooth.current, progress.current, 7, d);
     const p = smooth.current;
@@ -61,11 +66,11 @@ function Stairs({ progress, still }: { progress: RefObject<number>; still: boole
 
     // Fit the whole staircase whatever the canvas shape is.
     const half = Math.tan(THREE.MathUtils.degToRad(13));
-    const distance = Math.max(2.6 / half, 5.5 / half / (size.width / size.height));
+    const distance = Math.max(2.72 / half, 5.5 / half / (size.width / size.height));
     camera.position.set(0, 2.1 + distance * 0.2, distance);
     camera.lookAt(0, 1.8, 0);
 
-    if (root.current) root.current.rotation.y = THREE.MathUtils.lerp(-0.42, 0.1, p) + (still ? 0 : pointer.x * 0.07);
+    if (root.current) root.current.rotation.y = THREE.MathUtils.lerp(-0.42, 0.1, p) + (still ? 0 : look.x * 0.07);
     if (ball.current) {
       const last = hop === COUNT - 1;
       ball.current.position.lerpVectors(stops[hop], stops[hop + 1], t);
@@ -73,6 +78,27 @@ function Stairs({ progress, still }: { progress: RefObject<number>; still: boole
       ball.current.scale.setScalar(last ? THREE.MathUtils.lerp(1, (DOT_RADIUS * MARK_SCALE) / BALL, t) : 1);
     }
     const reached = hop + (t > 0.85 ? 1 : 0);
+    // Each object pops up when the ball lands on its step.
+    const here = !companion.active || companion.stairsDocked;
+    objects.current?.children.forEach((o, i) => {
+      if (still) return;
+      const v = o.userData as { size?: number; speed?: number };
+      const speed = (v.speed ?? 0) + (((here && i <= reached ? 1 : 0) - (v.size ?? 0)) * 130 - (v.speed ?? 0) * 13) * d;
+      v.speed = speed;
+      v.size = (v.size ?? 0) + speed * d;
+      o.scale.setScalar(Math.max(0.0001, v.size));
+      o.visible = v.size > 0.01;
+      if (i < COUNT - 1) o.rotation.y = (1 - v.size) * 2.4;
+    });
+    if (ball.current && root.current) {
+      ball.current.visible = here;
+      camera.updateMatrixWorld();
+      root.current.updateWorldMatrix(true, false);
+      const at = root.current.localToWorld(point.current.copy(ball.current.position));
+      const r = (BALL * ball.current.scale.x) / (2 * half * camera.position.distanceTo(at));
+      at.project(camera);
+      companion.stairs = { el: gl.domElement, x: (at.x + 1) / 2, y: (1 - at.y) / 2, r };
+    }
     steps.current?.children.forEach((s, i) => {
       const mat = (s.children[0] as THREE.Mesh).material as THREE.MeshPhysicalMaterial;
       if (still) mat.color.copy(items[i].color);
@@ -95,6 +121,9 @@ function Stairs({ progress, still }: { progress: RefObject<number>; still: boole
             </mesh>
           </group>
         ))}
+      </group>
+      <group ref={objects}>
+        {stepObjects.map((Item, i) => <group key={i} position={[stepX(i), stepHeight(i), i === COUNT - 1 ? -0.4 : -0.3]}><Item /></group>)}
       </group>
       <group position={markPosition} scale={MARK_SCALE}><BrandMark3D dot={false} /></group>
       <mesh ref={ball} position={stops[0]} castShadow><sphereGeometry args={[BALL, 40, 28]} /><Glossy color="#6a3df0" /></mesh>

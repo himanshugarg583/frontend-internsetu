@@ -79,7 +79,7 @@ export function ContactForm() {
   const input = (bad: boolean) => `mt-1.5 w-full rounded-xl border bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 ${bad ? "border-rose-400 focus:ring-rose-500/20" : "border-slate-300 focus:border-indigo-500 focus:ring-indigo-500/20"}`;
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} noValidate className="relative rounded-3xl border border-slate-200 bg-white p-6 shadow-xl shadow-slate-900/5 sm:p-8">
+    <form onSubmit={handleSubmit(onSubmit)} noValidate className="relative rounded-3xl border border-slate-200 bg-white p-6 sm:p-8 slab3d">
       {serverError && <p role="alert" className="mb-6 flex gap-2 rounded-xl bg-rose-50 px-3.5 py-2.5 text-sm text-rose-700"><AlertCircle className="h-4 w-4 shrink-0 translate-y-0.5" aria-hidden />{serverError}</p>}
       <input type="text" tabIndex={-1} autoComplete="off" aria-hidden="true" {...register("website")} className="absolute -left-[9999px] h-0 w-0 opacity-0" />
       <div className="grid gap-5 sm:grid-cols-2">
@@ -120,7 +120,7 @@ export function ContactForm() {
         </div>
       </div>
       <button type="submit" disabled={isSubmitting} className="btn-primary btn-lg mt-7 w-full disabled:cursor-not-allowed disabled:opacity-70">
-        {isSubmitting ? <><Loader2 className="h-4 w-4 animate-spin" aria-hidden />Sending?</> : <><Send className="h-4 w-4" aria-hidden />Submit Message</>}
+        {isSubmitting ? <><Loader2 className="h-4 w-4 animate-spin" aria-hidden />Sending…</> : <><Send className="h-4 w-4" aria-hidden />Submit Message</>}
       </button>
     </form>
   );

@@ -1,3 +1,4 @@
+import type { CSSProperties, ReactNode } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight, Award, ClipboardCheck, Compass, FileText, FolderOpen, Layers, LineChart, MessageSquareText, Send, UserPlus, Wrench } from "lucide-react";
@@ -5,11 +6,12 @@ import { Hero } from "@/components/landing/Hero";
 import { StatsSection } from "@/components/landing/StatsSection";
 import { Section } from "@/components/landing/Section";
 import { FeatureCard, toneCycle } from "@/components/landing/FeatureCard";
-import { MockDashboard } from "@/components/landing/MockDashboard";
 import { SectionHeading } from "@/components/landing/SectionHeading";
 import { Testimonials } from "@/components/landing/Testimonials";
 import { FAQAccordion } from "@/components/landing/FAQAccordion";
 import { CTASection } from "@/components/landing/CTASection";
+import { Companion } from "@/components/landing/home3d/companion";
+import { LiveDashboard } from "@/components/landing/home3d/live-dashboard";
 import { CertificatePreview } from "@/components/landing/home3d/certificate-preview";
 import { DomainShowcase3D } from "@/components/landing/home3d/domain-showcase-3d";
 import { Journey3D } from "@/components/landing/home3d/journey-3d";
@@ -43,34 +45,42 @@ const benefits = [
   { icon: LineChart, title: "Visible Progress", text: "Understand how far along your internship is." },
 ];
 
+/** One stretch of the day behind the page: it runs from sunrise at the hero to night at the last banner. */
+function Sky({ from, to, seam = true, className = "", children }: { from: string; to: string; /** The travelling ball crosses the page at its top edge. */ seam?: boolean; className?: string; children: ReactNode }) {
+  return <div data-seam={seam ? "" : undefined} className={`sky3d ${className}`} style={{ "--from": from, "--to": to } as CSSProperties}>{children}</div>;
+}
+
 export default function HomePage() {
   const popular = landingDomains.filter((d) => d.popular).slice(0, 8);
   return (
     <div className="home3d overflow-x-clip">
-      <Hero />
-      <Unfold rotateX={-38} y={40} origin="50% 0%"><StatsSection /></Unfold>
+      <Companion />
+      <Sky from="#e6efff" to="#fff3e8" seam={false} className="sky3d-dawn">
+        <Hero />
+        <Unfold rotateX={-38} y={40} origin="50% 0%"><StatsSection /></Unfold>
+      </Sky>
 
-      <Section eyebrow="Why Infovance Technology" title="Built around how students actually learn" intro="A focused internship experience that keeps your work, feedback and documents organised.">
+      <Sky from="#fff3e8" to="#ffffff"><Section eyebrow="Why Infovance Technology" title="Built around how students actually learn" intro="A focused internship experience that keeps your work, feedback and documents organised.">
         <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">{why.map((w, i) => <Unfold key={w.title} rotateX={-55 - i * 12} y={30 + i * 25}><Tilt><FeatureCard {...w} tone={toneCycle[i]} /></Tilt></Unfold>)}</div>
-      </Section>
+      </Section></Sky>
 
-      <Journey3D
+      <Sky from="#ffffff" to="#e9f4ff" seam={false}><Journey3D
         heading={<SectionHeading eyebrow="How it works" title="From sign-up to certificate">Six clear steps — each one visible on your student dashboard.</SectionHeading>}
         steps={journey.map(({ icon: Icon, ...s }) => ({ ...s, icon: <Icon className="h-4 w-4 shrink-0 text-blue-600" aria-hidden /> }))}
         action={<Link href="/how-it-works" className="btn-secondary btn-lg">See the Full Journey <ArrowRight className="h-4 w-4" aria-hidden /></Link>}
-      />
+      /></Sky>
 
-      <CertificatePreview />
+      <Sky from="#e9f4ff" to="#ffffff" seam={false}><CertificatePreview /></Sky>
 
-      <Section>
+      <Sky from="#ffffff" to="#fff9ec"><Section>
         <div className="flex flex-col items-start justify-between gap-6 md:flex-row md:items-end">
           <SectionHeading eyebrow="Popular domains" title="Explore internship domains" center={false}>Pick a track and practise skills through hands-on tasks.</SectionHeading>
           <Link href="/explore-internships" className="btn-primary shrink-0">View All Domains <ArrowRight className="h-4 w-4" aria-hidden /></Link>
         </div>
         <DomainShowcase3D domains={popular} />
-      </Section>
+      </Section></Sky>
 
-      <Section muted>
+      <Sky from="#fff9ec" to="#fff1e3"><Section muted>
         <div className="grid items-center gap-14 lg:grid-cols-2">
           <div>
             <SectionHeading eyebrow="Student dashboard" title="Everything about your internship, in one view" center={false}>
@@ -78,27 +88,28 @@ export default function HomePage() {
             </SectionHeading>
             <Link href={siteConfig.routes.login} className="btn-primary btn-lg mt-8">Login to Your Dashboard <ArrowRight className="h-4 w-4" aria-hidden /></Link>
           </div>
-          <Unfold rotateY={-48} origin="100% 50%"><Tilt max={8}><div className="layers3d"><MockDashboard /></div></Tilt></Unfold>
+          <Unfold rotateY={-48} origin="100% 50%"><Tilt max={8}><div className="layers3d"><LiveDashboard /></div></Tilt></Unfold>
         </div>
-      </Section>
+      </Section></Sky>
 
-      <Section eyebrow="Benefits" title="Why students stay organised with Infovance Technology">
+      <Sky from="#fff1e3" to="#fef0f5"><Section eyebrow="Benefits" title="Why students stay organised with Infovance Technology">
         <div className="grid gap-6 md:grid-cols-3">{benefits.map((b, i) => <Unfold key={b.title} rotateY={(1 - i) * 65} z={i === 1 ? -200 : 0} origin={["100% 50%", "50% 50%", "0% 50%"][i]}><Tilt><FeatureCard {...b} tone={toneCycle[i]} /></Tilt></Unfold>)}</div>
         <div className="mt-10 flex justify-center"><Link href="/benefits" className="btn-secondary">See All Benefits <ArrowRight className="h-4 w-4" aria-hidden /></Link></div>
-      </Section>
+      </Section></Sky>
 
-      <Section eyebrow="Student stories" title="What our interns say" intro="Hear from students who completed internships with Infovance Technology.">
+      <Sky from="#fef0f5" to="#e6defd"><Section eyebrow="Student stories" title="What our interns say" intro="Hear from students who completed internships with Infovance Technology.">
         <div className="wall3d"><Testimonials /></div>
-      </Section>
+      </Section></Sky>
+      <div aria-hidden className="sky3d-nightfall" />
 
-      <Section muted eyebrow="FAQ" title="Frequently asked questions">
+      <Sky from="#1d1b52" to="#0d1033" className="sky3d-night"><Section muted eyebrow="FAQ" title="Frequently asked questions">
         <Unfold rotateX={-28} y={50} origin="50% 0%" className="mx-auto max-w-3xl"><div className="slab3d rounded-2xl"><FAQAccordion items={faqs.home} /></div></Unfold>
-      </Section>
+      </Section></Sky>
 
-      <Unfold rotateX={-30} y={60} className="relative">
-        <CTASection title="Your Internship Journey Starts Here" text="Choose a domain, complete practical tasks and track your progress in one place." primary={{ label: "Explore Internships", href: "/explore-internships" }} secondary={{ label: "Create Account", href: siteConfig.routes.signup }} />
+      <Sky from="#0d1033" to="#020617" seam={false} className="sky3d-night"><Unfold rotateX={-30} y={60} className="relative"><div data-ball-end>
+        <CTASection title="Your Internship Journey Starts Here" text="Choose a domain, complete practical tasks and track your progress in one place." primary={{ label: "Explore Internships", href: "/explore-internships" }} secondary={{ label: "Create Account", href: siteConfig.routes.signup }} /></div>
         <Scene name="cta" className="pointer-events-none absolute inset-0 hidden lg:block" />
-      </Unfold>
+      </Unfold></Sky>
     </div>
   );
 }

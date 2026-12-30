@@ -3,7 +3,9 @@
 import { useRef, type RefObject } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
-import { BrandMark3D, FloatingBits, Studio, pointer, type Bit } from "./brand-mark-3d";
+import { BrandMark3D, DOT_POSITION, DOT_RADIUS, FloatingBits, Studio, type Bit } from "./brand-mark-3d";
+import { companion } from "./companion-state";
+import { look } from "./look";
 import { SceneCanvas, type SceneProps } from "./scene-canvas";
 import { stepSpin, type Spin } from "./spin";
 
@@ -19,21 +21,31 @@ const bits: Bit[] = [
 function Mark({ still, spin }: { still: boolean; spin: RefObject<Spin> }) {
   const ref = useRef<THREE.Group>(null);
   const time = useRef(0);
+  const mark = useRef<THREE.Group>(null);
+  const point = useRef(new THREE.Vector3());
   const sway = useRef({ x: 0.06, y: -0.38 });
-  useFrame((_, delta) => {
+  useFrame(({ camera, gl }, delta) => {
     const g = ref.current;
     if (still || !g) return;
     const d = Math.min(delta, 0.05);
     time.current += d;
     const s = sway.current;
-    s.y = THREE.MathUtils.damp(s.y, Math.sin(time.current * 0.55) * 0.38 + pointer.x * 0.45, 3, d);
-    s.x = THREE.MathUtils.damp(s.x, 0.06 + pointer.y * 0.2, 3, d);
+    s.y = THREE.MathUtils.damp(s.y, Math.sin(time.current * 0.55) * 0.38 + look.x * 0.45, 3, d);
+    s.x = THREE.MathUtils.damp(s.x, 0.06 + look.y * 0.2, 3, d);
     stepSpin(spin.current, d);
     g.rotation.y = s.y + spin.current.yaw;
     g.rotation.x = s.x + spin.current.pitch;
     g.position.y = 0.42 + Math.sin(time.current * 0.9) * 0.07;
+    // Tell the travelling ball where the dot of the "i" is, and hide the dot while the ball is away.
+    const dot = mark.current?.children[0]?.children[5];
+    if (dot) dot.visible = companion.heroDocked || time.current < 2.4;
+    g.updateWorldMatrix(true, false);
+    const p = g.localToWorld(point.current.copy(DOT_POSITION));
+    const r = DOT_RADIUS / (2 * Math.tan(Math.PI / 12) * (camera.position.z - p.z));
+    p.project(camera);
+    companion.hero = { el: gl.domElement, x: (p.x + 1) / 2, y: (1 - p.y) / 2, r };
   });
-  return <group ref={ref} rotation={[0.06, -0.38, 0]} position={[0, 0.42, 0]} scale={1}><BrandMark3D assemble={!still} spin={spin} /></group>;
+  return <group ref={ref} rotation={[0.06, -0.38, 0]} position={[0, 0.42, 0]} scale={1}><group ref={mark}><BrandMark3D assemble={!still} spin={spin} /></group></group>;
 }
 
 export default function HeroScene({ still, inView, spin }: SceneProps & { spin: RefObject<Spin> }) {

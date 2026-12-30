@@ -10,6 +10,7 @@ const HeroScene = dynamic(() => import("./hero-scene"), { ssr: false });
 const StairsScene = dynamic(() => import("./stairs-scene"), { ssr: false });
 const DomainScene = dynamic(() => import("./domain-scene"), { ssr: false });
 const CertificateScene = dynamic(() => import("./certificate-scene"), { ssr: false });
+const OrbitScene = dynamic(() => import("./orbit-scene"), { ssr: false });
 const CtaScene = dynamic(() => import("./cta-scene"), { ssr: false });
 
 /** If WebGL fails, the page simply stays without the scene, or shows its fallback. */
@@ -34,7 +35,7 @@ function hasWebGL() {
 }
 
 type Props = { className?: string; fallback?: ReactNode } & (
-  | { name: "hero" | "cta" }
+  | { name: "hero" | "cta" | "orbit" }
   | { name: "stairs"; progress: RefObject<number> }
   | { name: "domain"; slug: string }
   | { name: "certificate"; person: string }
@@ -46,6 +47,7 @@ function render(props: Props, state: { still: boolean; inView: boolean }, spin: 
     case "stairs": return <StairsScene {...state} progress={props.progress} />;
     case "domain": return <DomainScene {...state} spin={spin} slug={props.slug} />;
     case "certificate": return <CertificateScene {...state} spin={spin} name={props.person} />;
+    case "orbit": return <OrbitScene {...state} spin={spin} />;
     case "cta": return <CtaScene {...state} />;
   }
 }

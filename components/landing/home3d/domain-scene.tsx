@@ -3,8 +3,10 @@
 import { useLayoutEffect, useMemo, useRef, type RefObject } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
-import { Glossy, Studio, brandColor, pointer } from "./brand-mark-3d";
+import { Glossy, Studio, brandColor } from "./brand-mark-3d";
 import { STROKES, shapeFor } from "./domain-shapes";
+import { look } from "./look";
+import { SoftShadow } from "./soft-shadow";
 import { SceneCanvas, type SceneProps } from "./scene-canvas";
 import { stepSpin, type Spin } from "./spin";
 
@@ -92,7 +94,7 @@ function Morph({ slug, spin, still }: { slug: string; spin: RefObject<Spin>; sti
     stepSpin(spin.current, d);
     const turn = still ? 0 : (ease(Math.min(1, time.current / (DURATION + 0.3))) - 1) * Math.PI * 2;
     pitch.current = still ? target.pitch : THREE.MathUtils.damp(pitch.current, target.pitch, 4, d);
-    g.rotation.y = (still ? 0.4 : Math.sin(idle.current * 0.6) * 0.45 + pointer.x * 0.2) + turn + spin.current.yaw;
+    g.rotation.y = (still ? 0.4 : Math.sin(idle.current * 0.6) * 0.45 + look.x * 0.2) + turn + spin.current.yaw;
     g.rotation.x = pitch.current + spin.current.pitch;
     g.position.y = Math.sin(idle.current * 0.9) * 0.06;
   });
@@ -115,6 +117,7 @@ export default function DomainScene({ still, inView, slug, spin }: SceneProps & 
       <directionalLight position={[4, 6, 6]} intensity={1.5} />
       <pointLight position={[-4, -2, 3]} intensity={12} color="#7c5cff" />
       <Morph slug={slug} spin={spin} still={still} />
+      <SoftShadow y={-1.98} width={4.2} depth={1.5} opacity={0.34} />
     </SceneCanvas>
   );
 }

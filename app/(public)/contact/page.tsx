@@ -4,8 +4,10 @@ import { ArrowRight, Award, Briefcase, ClipboardCheck, CreditCard, HelpCircle, M
 import { LinkedinIcon } from "@/components/landing/LinkedinIcon";
 import { PageHero } from "@/components/landing/PageHero";
 import { Section } from "@/components/landing/Section";
+import { Faq3D, Page3D } from "@/components/landing/home3d/blocks-3d";
+import { Unfold } from "@/components/landing/home3d/motion-3d";
+import { ShapeShow } from "@/components/landing/home3d/shape-show";
 import { ContactForm } from "@/components/landing/ContactForm";
-import { FAQAccordion } from "@/components/landing/FAQAccordion";
 import { faqs } from "@/data/faqs";
 import { siteConfig } from "@/data/site";
 
@@ -33,8 +35,8 @@ const links = [
 export default function ContactPage() {
   const { contact } = siteConfig;
   return (
-    <>
-      <PageHero eyebrow="Contact" title="Let's Talk" description="Have a question about Infovance Technology, internship enrollment, task submissions, or your documents? Send us a message." />
+    <Page3D sky="evening">
+      <PageHero aside={<ShapeShow shapes={["chat", "mail"]} className="h-64 sm:h-80 lg:h-[26rem]" />} eyebrow="Contact" title="Let's Talk" description="Have a question about Infovance Technology, internship enrollment, task submissions, or your documents? Send us a message." />
 
       <Section>
         <div className="grid gap-12 lg:grid-cols-[1fr_1.3fr]">
@@ -49,7 +51,7 @@ export default function ContactPage() {
                 ...siteConfig.social.map((s) => ({ icon: LinkedinIcon, label: s.label, value: "Infovance Technologies", href: s.href })),
               ].map(({ icon: I, label, value, href }) => (
                 <li key={label}>
-                  <a href={href} {...(href.startsWith("http") ? { target: "_blank", rel: "noopener noreferrer" } : {})} className="flex items-center gap-4 rounded-2xl border border-slate-200 p-4 transition hover:border-indigo-300 hover:shadow-sm">
+                  <a href={href} {...(href.startsWith("http") ? { target: "_blank", rel: "noopener noreferrer" } : {})} className="press3d flex items-center gap-4 rounded-2xl border border-slate-200 bg-white p-4 hover:border-indigo-300">
                     <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-indigo-50 text-indigo-700"><I className="h-5 w-5" aria-hidden /></span>
                     <span><span className="block text-xs font-medium text-slate-500">{label}</span><span className="block break-all font-semibold text-slate-900">{value}</span></span>
                   </a>
@@ -62,7 +64,7 @@ export default function ContactPage() {
               {categories.map(({ icon: I, label }) => <li key={label} className="flex items-center gap-2 text-sm text-slate-700"><I className="h-4 w-4 shrink-0 text-teal-600" aria-hidden />{label}</li>)}
             </ul>
           </div>
-          <ContactForm />
+          <div className="rise3d"><ContactForm /></div>
         </div>
       </Section>
 
@@ -70,18 +72,18 @@ export default function ContactPage() {
         <div className="grid gap-12 lg:grid-cols-[1fr_1.5fr]">
           <div>
             <h2 className="text-2xl font-extrabold text-slate-900">Helpful links</h2>
-            <ul className="mt-6 space-y-2">
+            <Unfold rotateX={-35} y={30}><ul className="mt-6 space-y-3">
               {links.map((l) => (
-                <li key={l.href}><Link href={l.href} className="group flex items-center justify-between rounded-xl border border-slate-200 bg-white px-4 py-3 font-medium text-slate-800 transition hover:border-indigo-300 hover:text-indigo-700">{l.label}<ArrowRight className="h-4 w-4 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-indigo-600" aria-hidden /></Link></li>
+                <li key={l.href}><Link href={l.href} className="press3d group flex items-center justify-between rounded-xl border border-slate-200 bg-white px-4 py-3 font-medium text-slate-800 hover:border-indigo-300 hover:text-indigo-700">{l.label}<ArrowRight className="h-4 w-4 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-indigo-600" aria-hidden /></Link></li>
               ))}
-            </ul>
+            </ul></Unfold>
           </div>
           <div>
             <h2 className="text-2xl font-extrabold text-slate-900">Quick answers</h2>
-            <div className="mt-6"><FAQAccordion items={faqs.contact} /></div>
+            <div className="mt-6"><Faq3D items={faqs.contact} /></div>
           </div>
         </div>
       </Section>
-    </>
+    </Page3D>
   );
 }

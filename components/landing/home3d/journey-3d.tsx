@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { companion } from "./companion-state";
 import { Scene } from "./scene";
 
 interface JourneyStep { title: string; text: string; icon: ReactNode }
@@ -26,7 +27,10 @@ export function Journey3D({ heading, steps, action }: { heading: ReactNode; step
       const vh = window.innerHeight;
       // Tall section = pinned layout: progress runs while it is stuck. Otherwise it runs as the section passes by.
       const pinned = height > vh * 2 && getComputedStyle(el.firstElementChild!).position === "sticky";
-      const raw = pinned ? -top / (height - vh) / 0.94 : (vh * 0.5 - top) / (height * 0.8);
+      const start = window.scrollY + top - (pinned ? 0 : vh * 0.5);
+      const length = pinned ? (height - vh) * 0.94 : height * 0.8;
+      companion.climb = { start, end: start + length };
+      const raw = (window.scrollY - start) / length;
       progress.current = Math.min(1, Math.max(0, raw));
       setActive(stepAt(progress.current, steps.length));
     };
@@ -40,7 +44,7 @@ export function Journey3D({ heading, steps, action }: { heading: ReactNode; step
   }, [steps.length]);
 
   return (
-    <section ref={ref} className="journey3d bg-gradient-to-b from-slate-50 via-indigo-50/60 to-slate-50">
+    <section ref={ref} data-seam="stairs" className="journey3d bg-gradient-to-b from-slate-50 via-indigo-50/60 to-slate-50">
       <div className="journey3d-stage mx-auto flex max-w-7xl flex-col px-4 py-20 sm:px-6 lg:px-8">
         {heading}
         <Scene name="stairs" progress={progress} className="journey3d-canvas -mx-4 h-72 sm:mx-0 sm:h-96" />
