@@ -1,6 +1,8 @@
 ﻿import Link from "next/link";
 import { ArrowRight, Award, CalendarClock, CheckCircle2, ClipboardList, FileCheck2, LineChart, Sparkles } from "lucide-react";
 import { siteConfig } from "@/data/site";
+import { Scene } from "./home3d/scene";
+import { HeroCard3D } from "./home3d/hero-card-3d";
 
 const trust = [
   { icon: CalendarClock, label: "Flexible Learning" },
@@ -16,7 +18,7 @@ export function Hero() {
       <div aria-hidden className="pointer-events-none absolute -left-32 top-48 h-80 w-80 rounded-full bg-indigo-400/15 blur-3xl" />
       <div aria-hidden className="landing-grid pointer-events-none absolute inset-0" />
 
-      <div className="relative mx-auto grid max-w-7xl items-center gap-14 px-4 pb-20 pt-14 sm:px-6 lg:grid-cols-[1.05fr_1fr] lg:px-8 lg:pb-28 lg:pt-20">
+      <div className="relative mx-auto grid max-w-7xl items-center gap-14 px-4 pb-20 pt-14 sm:px-6 lg:grid-cols-[1.05fr_1fr] lg:px-8 lg:pb-24 lg:pt-6">
         <div>
           <p className="inline-flex items-center gap-2 rounded-full border border-blue-200 bg-white/80 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.16em] text-blue-700 shadow-sm">
             <Sparkles className="h-3.5 w-3.5" aria-hidden /> Learn. Build. Grow.
@@ -56,7 +58,9 @@ function HeroVisual() {
   ];
   return (
     <div className="relative mx-auto w-full max-w-lg" aria-label="Illustrative dashboard preview" role="img">
-      <div className="relative rounded-3xl border border-slate-200 bg-white p-5 shadow-2xl shadow-indigo-900/10 sm:p-6">
+      <Scene name="hero" className="pointer-events-none relative -mx-4 h-80 sm:-mx-16 sm:h-[27rem]" />
+      <HeroCard3D>
+      <div className="slab3d relative rounded-3xl border border-slate-200 bg-white p-5 sm:p-6">
         <div className="flex items-center justify-between">
           <div>
             <p className="text-xs font-medium text-slate-500">Current internship</p>
@@ -68,7 +72,7 @@ function HeroVisual() {
           <div className="flex justify-between text-xs font-medium text-slate-500"><span>Overall progress</span><span className="text-slate-900">62%</span></div>
           <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-slate-100"><div className="h-full w-[62%] rounded-full bg-gradient-to-r from-indigo-600 to-cyan-500" /></div>
         </div>
-        <ul className="mt-5 space-y-2.5">
+        <ul className="layer3d mt-5 space-y-2.5">
           {tasks.map((x) => (
             <li key={x.t} className="flex items-center justify-between rounded-xl border border-slate-100 bg-slate-50/70 px-3.5 py-3">
               <span className="flex items-center gap-2.5 text-sm font-medium text-slate-700"><ClipboardList className="h-4 w-4 text-blue-600" aria-hidden />{x.t}</span>
@@ -78,19 +82,20 @@ function HeroVisual() {
         </ul>
       </div>
 
-      <div className="float-slow absolute -left-6 -top-6 hidden rounded-2xl border border-slate-200 bg-white p-3.5 shadow-xl sm:block">
+      <div className="chip3d absolute -left-10 -top-10 hidden rounded-2xl border border-slate-200 bg-white p-3.5 shadow-xl sm:block">
         <div className="flex items-center gap-2.5">
           <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600"><CheckCircle2 className="h-5 w-5" aria-hidden /></span>
           <div><p className="text-xs text-slate-500">Task approved</p><p className="text-sm font-bold text-slate-900">+1 milestone</p></div>
         </div>
       </div>
-      <div className="float-slow-delayed absolute -bottom-7 -right-4 hidden rounded-2xl border border-slate-200 bg-white p-3.5 shadow-xl sm:block">
+      <div className="chip3d absolute -bottom-8 -right-6 hidden rounded-2xl border border-slate-200 bg-white p-3.5 shadow-xl sm:block">
         <div className="flex items-center gap-2.5">
           <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600"><FileCheck2 className="h-5 w-5" aria-hidden /></span>
           <div><p className="text-xs text-slate-500">Offer letter.pdf</p><p className="text-sm font-bold text-slate-900">Ready to download</p></div>
         </div>
       </div>
-      <p className="mt-10 text-center text-xs text-slate-400">Illustrative preview</p>
+      </HeroCard3D>
+      <p className="mt-12 text-center text-xs text-slate-400">Illustrative preview</p>
     </div>
   );
 }

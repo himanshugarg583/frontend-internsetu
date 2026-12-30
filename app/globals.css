@@ -64,3 +64,94 @@ html {
 }
 .float-slow { animation: float-y 6s ease-in-out infinite; }
 .float-slow-delayed { animation: float-y 6s ease-in-out 1.5s infinite; }
+
+/* ---------------- Home page 3D ---------------- */
+/* Stacked hard edges give flat cards a visible thickness. */
+.slab3d,
+.home3d .tilt3d > article,
+.wall3d figure {
+  box-shadow: 0 2px 0 #dbe3f4, 0 4px 0 #cfd9ef, 0 6px 0 #c3cfea, 0 26px 40px -14px rgb(30 27 75 / 0.22);
+}
+.slab3d,
+.slab3d > .layer3d {
+  transform-style: preserve-3d;
+}
+.layer3d > li {
+  transform: translateZ(26px);
+  box-shadow: 0 10px 18px -10px rgb(30 27 75 / 0.25);
+}
+.layer3d > li:nth-child(2) { transform: translateZ(40px); }
+.chip3d { transform: translateZ(76px); }
+
+.tilt3d {
+  position: relative;
+  height: 100%;
+  transform: perspective(900px) translateZ(var(--lift, 0px)) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  transform-style: preserve-3d;
+  transition: transform 0.25s ease-out;
+}
+.tilt3d > article {
+  transform-style: preserve-3d;
+}
+.tilt3d > article > * {
+  transition: transform 0.3s ease-out;
+}
+/* Highlight that follows the pointer across the card. */
+.tilt3d::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 1rem;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.3s;
+  background: radial-gradient(circle at var(--gx, 50%) var(--gy, 50%), rgb(99 102 241 / 0.13), transparent 55%);
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .tilt3d:hover::after { opacity: 1; }
+  .tilt3d:hover > article > * { transform: translateZ(24px); }
+  .tilt3d:hover > article > :first-child { transform: translateZ(52px); }
+}
+
+/* The dashboard preview starts pulled apart into layers and closes up as it unfolds. */
+.layers3d,
+.layers3d > div,
+.layers3d > div > [role="group"] {
+  transform-style: preserve-3d;
+}
+.layers3d [role="group"] > * { transform: translateZ(calc(14px + var(--away, 0) * 30px)); }
+.layers3d [role="group"] > :nth-child(2) { transform: translateZ(calc(30px + var(--away, 0) * 70px)); }
+.layers3d [role="group"] > :nth-child(3) { transform: translateZ(calc(20px + var(--away, 0) * 110px)); }
+.layers3d [role="group"] > :nth-child(4) { transform: translateZ(calc(34px + var(--away, 0) * 150px)); }
+
+.journey3d-step {
+  transition: background-color 0.35s, box-shadow 0.35s, transform 0.35s;
+}
+.journey3d-step[data-active="true"] {
+  background: #fff;
+  box-shadow: 0 2px 0 #dbe3f4, 0 4px 0 #cfd9ef, 0 18px 30px -14px rgb(30 27 75 / 0.28);
+}
+
+@media (min-width: 1024px) {
+  /* Student stories stand as a curved wall around the reader. */
+  .wall3d > ul { perspective: 1300px; }
+  .wall3d li:nth-child(3n + 1) { transform: rotateY(17deg); transform-origin: 100% 50%; }
+  .wall3d li:nth-child(3n) { transform: rotateY(-17deg); transform-origin: 0% 50%; }
+}
+
+/* On screens with room for it, the journey stays pinned while the ball climbs. */
+@media (min-width: 1024px) and (min-height: 600px) and (prefers-reduced-motion: no-preference) {
+  .journey3d { height: 380vh; }
+  .journey3d-stage {
+    position: sticky;
+    top: 4rem;
+    height: calc(100vh - 4rem);
+    padding-block: clamp(1rem, 3vh, 1.75rem);
+  }
+  .journey3d-canvas { flex: 1; min-height: 0; height: auto; margin-block: -0.75rem 0; }
+  .journey3d-step[data-active="true"] { transform: translateY(-6px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .journey3d-step { transition: none; }
+  .unfold3d { --away: 0 !important; transform: none !important; }
+}

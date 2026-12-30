@@ -10,11 +10,14 @@
   },
   "dependencies": {
     "@hookform/resolvers": "^6.0.0",
+    "@react-three/fiber": "^9.8.2",
     "lucide-react": "^1.61.0",
+    "motion": "^15.0.3",
     "next": "16.4.3",
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "react-hook-form": "^7.91.0",
+    "three": "^0.188.0",
     "zod": "^4.6.7",
     "zustand": "^5.0.16"
   },
@@ -23,6 +26,7 @@
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "@types/three": "^0.188.0",
     "eslint": "^9",
     "eslint-config-next": "16.4.3",
     "tailwindcss": "^4",
